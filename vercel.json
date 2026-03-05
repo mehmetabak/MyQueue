@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api-imdb/(.*)",
+      "destination": "/api/imdb"
+    },
+    {
+      "source": "/api-goodreads/(.*)",
+      "destination": "/api/goodreads"
+    }
+  ]
+}

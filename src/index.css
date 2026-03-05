@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0b0c0e; /* Daha derin siyah */
+  --color-surface: #15161a;
+  --color-surface-hover: #1e1f24;
+  --color-border: #2a2b30;     /* İnce, zarif kenarlıklar için */
+  
+  --color-primary: #10b981;    /* Daha canlı bir yeşil (Emerald-500) */
+  --color-accent: #f43f5e;     /* Rose-500 */
+  
+  --color-text-main: #f3f4f6;
+  --color-text-muted: #6b7280;
+  
+  --font-sans: "Inter", system-ui, sans-serif;
+  
+  --animate-fade-in: fadeIn 0.3s ease-in-out;
+}
+
+/* style.css veya index.css dosyanıza ekleyebilirsiniz */
+.custom-scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.custom-scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Genel */
+body {
+  background-color: var(--color-background);
+  color: var(--color-text-main);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased; /* Fontları keskinleştirir */
+}
+
+/* Takvim Izgarası için Özel Sınıflar */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  background-color: var(--color-border); /* Izgara çizgileri buradan gelir */
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.calendar-cell {
+  background-color: var(--color-surface);
+  min-height: 100px; /* Mobilde daha kısa */
+}
+
+@media (min-width: 1024px) {
+  .calendar-cell {
+    min-height: 140px; /* Masaüstünde daha uzun */
+  }
+}

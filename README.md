@@ -1,0 +1,84 @@
+
+
+# My Queue 🍿📚
+
+[![View on Vercel](https://vercel.com/button)](https://tv.mehmetabak.space/)
+
+
+<p align="center">
+  <a href="https://myqueue.app/" target="_blank">
+    <img src="./misc/preview.png" alt="My Queue Demo" width="100%" style="border-radius: 12px; border: 1px solid #333;"/>
+  </a>
+</p>
+
+
+🎬 **My Queue** is a Progressive Web App (PWA) designed to bring your movies, TV series, and books into one beautifully organized calendar view. By seamlessly integrating with IMDb and Goodreads, it helps you track what you've consumed and effortlessly schedule what you plan to watch or read next. 
+
+## ✨ Features
+
+- **Unified Calendar Dashboard:** Visually track your media consumption. See what you watched or read on specific days, and plan future content on a sleek calendar grid.
+- **IMDb & Goodreads Sync:** 
+  - Automatically fetches your watched history and planned watchlists from IMDb (Movies & TV Series).
+  - Syncs your "read", "currently reading", and "to-read" shelves from Goodreads via RSS.
+- **Smart Parsing & Metadata:** Automatically extracts posters, episode numbers, season details, and release dates directly from the sources.
+- **Progressive Web App (PWA):** Install My Queue on your mobile device or desktop for a fast, native-like, full-screen experience.
+- **Performance Optimized:** Features background syncing, smart local storage caching, and `requestIdleCallback` image preloading for a buttery smooth UI.
+- **Dual Views:** Easily switch between the detailed **Calendar** grid and the streamlined **List** view.
+
+## 🛠️ Usage & Setup
+
+### For Users
+Using the app is incredibly simple:
+1. **Go to the App:** Visit [My Queue](https://tv.mehmetabak.space/).
+2. **Install PWA:** Click the "Install App" prompt on your browser for the best experience.
+3. **Connect Accounts:** Add your IMDb List URLs and Goodreads ID to sync your content.
+4. **Browse & Plan:** Click on any day on the calendar to see the details of what you've completed or scheduled.
+
+### For Developers (Local Setup)
+If you want to run this project locally:
+1. Clone the repository.
+2. Create a `.env` file in the root directory and add your keys:
+   ```env
+   VITE_GR_KEY=your_goodreads_api_key
+   VITE_GR_ID=your_goodreads_user_id
+   VITE_IMDB_WATCHLIST_URL=your_imdb_watchlist_url
+   VITE_IMDB_WATCHED_URL=your_imdb_watched_history_url
+   VITE_GEMINI_API_KEY=***_your_key
+   VITE_TMDB_API_KEY=***_your_key
+   ```
+3. Run `npm install` and `npm run dev` to start the Vite server.
+
+## 💡 Upcoming Features & Enhancements
+
+This project is under continuous development. The next major update will revolutionize how you plan your media:
+
+- **🤖 Google Gemini AI Integration:** Smart scheduling! Gemini will analyze your watch/read habits and automatically suggest a balanced calendar schedule for your backlogs.
+- **🎙️ Conversational Planning:** Use voice commands or natural text (e.g., *"Schedule Lord of the Rings for this weekend"* or *"Plan 2 chapters of Dune for tonight"*) and the AI will update your calendar automatically.
+- **Manual Entries:** Add custom media, games, or podcasts that aren't on IMDb or Goodreads.
+- **Advanced Statistics:** Visual charts showing your monthly viewing/reading habits, favorite genres, and time spent.
+- **More Language Support**
+
+## 🤝 Contributing
+
+Contributions to this project are welcome! If you have any suggestions or improvements, please fork the repository and submit a pull request. Your contributions will help make this project even better.
+
+1.  Fork the Project.
+2.  Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
+3.  Commit your Changes (`git commit -m 'Add some AmazingFeature'`).
+4.  Push to the Branch (`git push origin feature/AmazingFeature`).
+5.  Open a Pull Request.
+
+## 🔧 Tech Stack
+
+This project was brought to life with these amazing technologies:
+
+- **React:** For building the interactive user interface.
+- **Vite:** The lightning-fast frontend build tool.
+- **Tailwind CSS:** For the sleek, responsive, and customizable design.
+- **Date-fns:** For robust calendar math and date formatting.
+- **Lucide React:** For clean and modern iconography.
+- **DOMParser API:** Custom scraping and parsing logic for IMDb and Goodreads feeds.
+
+## 📄 License
+
+This project is licensed under the MIT License - see the `LICENSE` file for details.
