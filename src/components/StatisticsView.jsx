@@ -81,6 +81,32 @@ const StatisticsView = ({ items }) => {
               ))}
             </div>
           </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <h3 className="mb-2 text-sm font-semibold text-text-main">Kaydedilen izleme / okuma süresi</h3>
+              <p className="text-2xl font-bold text-text-main">
+                {Math.floor(stats.timeSpentMinutes / 60)} sa {stats.timeSpentMinutes % 60} dk
+              </p>
+              <p className="mt-1 text-xs text-text-muted">Yalnızca manuel girilen tamamlanmış içerikler dahil edilir.</p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface p-4">
+              <h3 className="mb-3 text-sm font-semibold text-text-main">Kuyruk türleri</h3>
+              {stats.byGenre.length ? (
+                <ul className="space-y-2">
+                  {stats.byGenre.slice(0, 6).map(({ genre, count }) => (
+                    <li key={genre} className="flex items-center justify-between text-xs text-text-muted">
+                      <span>{genre}</span>
+                      <span className="text-text-main">{count}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-text-muted">Tür bilgisi eklenen içerik bulunmuyor.</p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </section>

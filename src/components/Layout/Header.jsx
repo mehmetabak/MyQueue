@@ -96,6 +96,15 @@ const Header = ({ currentDate, onPrevMonth, onNextMonth, showCalendarNavigation 
               Tarih (isteğe bağlı)
               <input name="date" type="date" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-main" />
             </label>
+            <label className="block space-y-1 text-xs text-text-muted">
+              Tür (isteğe bağlı)
+              <input name="genre" maxLength={80} placeholder="Örn. Bilim kurgu" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-main" />
+            </label>
+            <label className="block space-y-1 text-xs text-text-muted">
+              Harcanan süre (tamamlanan içerik, dakika)
+              <input name="timeSpentMinutes" type="number" min={1} max={100000} step={1} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-main" />
+              <span className="block text-[10px]">Yalnızca Durum "Tamamlandı" iken kaydedilir.</span>
+            </label>
             {formError && <p role="alert" className="text-xs text-red-400">{formError}</p>}
             <button type="submit" className="w-full rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-background">
               Kaydet

@@ -24,3 +24,18 @@ test('handles empty or malformed item collections', () => {
   assert.equal(stats.completed, 0);
   assert.equal(stats.months.length, 6);
 });
+
+test('aggregates recorded genres and time only for completed items', () => {
+  const stats = getMediaStats([
+    { type: 'movie', status: 'watched', genre: ' Sci-fi ', timeSpentMinutes: 150 },
+    { type: 'book', status: 'read', genre: 'Fantasy', timeSpentMinutes: 90 },
+    { type: 'series', status: 'planned', genre: 'Sci-fi', timeSpentMinutes: 30 },
+    { type: 'movie', status: 'watched', timeSpentMinutes: '60' }
+  ]);
+
+  assert.deepEqual(stats.byGenre, [
+    { genre: 'Sci-fi', count: 2 },
+    { genre: 'Fantasy', count: 1 }
+  ]);
+  assert.equal(stats.timeSpentMinutes, 240);
+});

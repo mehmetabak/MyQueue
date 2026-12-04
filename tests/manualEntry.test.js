@@ -20,6 +20,19 @@ test('creates a normalized manual item with compatible completed status', () => 
   assert.equal(entry.isManual, true);
 });
 
+test('stores optional genre and completed-item time metadata', () => {
+  const entry = createManualEntry({
+    title: 'Dune',
+    type: 'book',
+    status: 'completed',
+    genre: '  Science fiction ',
+    timeSpentMinutes: '95'
+  });
+
+  assert.equal(entry.genre, 'Science fiction');
+  assert.equal(entry.timeSpentMinutes, 95);
+});
+
 test('rejects invalid titles, types, and dates', () => {
   assert.throws(() => createManualEntry({ title: ' ', type: 'movie' }));
   assert.throws(() => createManualEntry({ title: 'Movie', type: 'podcast' }));
@@ -27,6 +40,17 @@ test('rejects invalid titles, types, and dates', () => {
     title: 'Movie',
     type: 'movie',
     date: '2026-02-31'
+  }));
+  assert.throws(() => createManualEntry({
+    title: 'Movie',
+    type: 'movie',
+    timeSpentMinutes: '30'
+  }));
+  assert.throws(() => createManualEntry({
+    title: 'Movie',
+    type: 'movie',
+    status: 'completed',
+    timeSpentMinutes: '1.5'
   }));
 });
 

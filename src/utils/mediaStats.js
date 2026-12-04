@@ -4,9 +4,20 @@ export function getMediaStats(items, now = new Date()) {
   const safeItems = Array.isArray(items) ? items : [];
   const completed = safeItems.filter((item) => COMPLETED_STATUSES.has(item?.status));
   const byType = { movie: 0, series: 0, book: 0 };
+  const byGenre = new Map();
+  let timeSpentMinutes = 0;
 
   for (const item of safeItems) {
     if (Object.hasOwn(byType, item?.type)) byType[item.type]++;
+    const genre = typeof item?.genre === 'string' ? item.genre.trim() : '';
+    if (genre) byGenre.set(genre, (byGenre.get(genre) || 0) + 1);
+    if (
+      COMPLETED_STATUSES.has(item?.status) &&
+      Number.isSafeInteger(item?.timeSpentMinutes) &&
+      item.timeSpentMinutes > 0
+    ) {
+      timeSpentMinutes += item.timeSpentMinutes;
+    }
   }
 
   const months = Array.from({ length: 6 }, (_, index) => {
@@ -26,6 +37,10 @@ export function getMediaStats(items, now = new Date()) {
     completed: completed.length,
     planned: safeItems.length - completed.length,
     byType,
+    byGenre: [...byGenre.entries()]
+      .map(([genre, count]) => ({ genre, count }))
+      .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre)),
+    timeSpentMinutes,
     months
   };
 }
