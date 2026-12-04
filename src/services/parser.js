@@ -17,12 +17,6 @@ const episodeId = (imdbId, season, ep) =>
   `${imdbId}_S${String(season).padStart(2,'0')}E${String(ep).padStart(2,'0')}`;
 
 // ─── Yardımcılar ──────────────────────────────────────────────────────────────
-// İzlenmiş ama IMDb'de dateAdded yoksa → null döndür.
-// Scheduler, localStorage'da kayıtlı tarih varsa onu kullanır;
-// yoksa rastgele geçmiş tarih üretip kaydeder (bir kez).
-const watchedDateOrNull = (dateAdded) =>
-  dateAdded ? dateAdded.split('T')[0] : null;
-
 export const parseManualData = async (content, sourceType, formatType) => {
   if (!content) return [];
   const items = [];
@@ -37,7 +31,6 @@ export const parseManualData = async (content, sourceType, formatType) => {
       const title = node.querySelector('title')?.textContent;
       const poster = node.querySelector('book_image_url')?.textContent;
       const userReadAt = node.querySelector('user_read_at')?.textContent;
-      const pubDate = node.querySelector('pubDate')?.textContent;
 
       let finalDate = null;
       let status = 'planned';
@@ -47,13 +40,10 @@ export const parseManualData = async (content, sourceType, formatType) => {
         finalDate = format(new Date(), 'yyyy-MM-dd');
       } else if (sourceType === 'watched_books') {
         status = 'watched';
-        // Gerçek tarih varsa kullan, yoksa null → scheduler localStorage'dan alır/üretir
+        // Goodreads user_read_at is an actual completion date; publication date is not.
         if (userReadAt && userReadAt.length > 5) {
           finalDate = new Date(userReadAt).toISOString().split('T')[0];
-        } else if (pubDate) {
-          finalDate = new Date(pubDate).toISOString().split('T')[0];
         }
-        // null bırak → scheduler halleder
       }
 
       if (title) {
@@ -63,7 +53,9 @@ export const parseManualData = async (content, sourceType, formatType) => {
           date: finalDate,
           type: 'book',
           status,
-          poster
+          poster,
+          dateUnknown: status === 'watched' && !finalDate,
+          source: 'goodreads'
         });
       }
     });
@@ -113,8 +105,6 @@ export const parseManualData = async (content, sourceType, formatType) => {
                            titleType.includes('tvminiseries') ||
                            titleType.includes('tvepisode');
 
-          const dateAdded = edge?.dateAdded || null;
-
           if (isSeries) {
             console.log(`🔍 Dizi: ${title}`);
             const seriesData = await fetchSeriesDetails(title).catch(() => null);
@@ -126,15 +116,16 @@ export const parseManualData = async (content, sourceType, formatType) => {
                   id: episodeId(imdbId, ep.season, ep.episodeNumber),
                   title: `${title} - S${String(ep.season).padStart(2,'0')}E${String(ep.episodeNumber).padStart(2,'0')}: ${ep.name}`,
                   originalTitle: title,
-                  // watched_history ise dateAdded varsa kullan, yoksa null (scheduler halleder)
-                  date: isWatched ? watchedDateOrNull(dateAdded) : null,
+                  date: null,
+                  dateUnknown: isWatched,
                   type: 'series',
                   status: isWatched ? 'watched' : 'planned',
                   poster: seriesData.poster || poster,
                   year: releaseYear ?? null,
                   episode: ep.episodeNumber,
                   season: ep.season,
-                  airDate: ep.airDate
+                  airDate: ep.airDate,
+                  source: 'imdb'
                 });
               });
               console.log(`✅ ${seriesData.totalSeasons} sezon, ${seriesData.episodes.length} bölüm`);
@@ -142,11 +133,13 @@ export const parseManualData = async (content, sourceType, formatType) => {
               local.push({
                 id: imdbId,
                 title,
-                date: isWatched ? watchedDateOrNull(dateAdded) : null,
+                date: null,
+                dateUnknown: isWatched,
                 type: 'series',
                 status: isWatched ? 'watched' : 'planned',
                 poster,
-                year: releaseYear ?? null
+                year: releaseYear ?? null,
+                source: 'imdb'
               });
             }
           } else {
@@ -154,18 +147,23 @@ export const parseManualData = async (content, sourceType, formatType) => {
             local.push({
               id: imdbId, // Stabil: tt1234567
               title,
-              date: isWatched ? watchedDateOrNull(dateAdded) : null,
+              date: null,
+              dateUnknown: isWatched,
               type: 'movie',
               status: isWatched ? 'watched' : 'planned',
               poster: movieDetails?.poster || poster,
               year: releaseYear ?? null,
-              airDate: movieDetails?.releaseDate || null
+              airDate: movieDetails?.releaseDate || null,
+              source: 'imdb'
             });
           }
           return local;
         }));
 
         items.push(...results.flat());
+        if (items.length === 0) {
+          throw new Error('IMDb list structure was not recognized. Export the list as CSV and import it in My Queue.');
+        }
         console.log(`🎬 IMDb (__NEXT_DATA__): ${items.length} öğe`);
         return items;
       }
@@ -182,11 +180,13 @@ export const parseManualData = async (content, sourceType, formatType) => {
       const rawTitle = node.querySelector('.ipc-title__text')?.textContent ?? '';
       const title = rawTitle.replace(/^\d+\.\s+/, '').trim();
       const poster = node.querySelector('img.ipc-image')?.getAttribute('src');
+      const titleLink = node.querySelector('a[href*="/title/tt"]');
+      const imdbId = titleLink?.getAttribute('href')?.match(/\/title\/(tt\d+)/)?.[1];
       const isSeries = node.textContent.includes('TV Series');
 
       if (!title) return local;
 
-      const baseId = `imdb_${slugify(title)}`; // Stabil slug
+      const baseId = imdbId || `imdb_${slugify(title)}`;
 
       if (isSeries) {
         const seriesData = await fetchSeriesDetails(title).catch(() => null);
@@ -196,13 +196,15 @@ export const parseManualData = async (content, sourceType, formatType) => {
               id: episodeId(baseId, ep.season, ep.episodeNumber),
               title: `${title} - S${String(ep.season).padStart(2,'0')}E${String(ep.episodeNumber).padStart(2,'0')}: ${ep.name}`,
               originalTitle: title,
-              date: isWatched ? null : null, // scheduler halleder
+              date: null,
+              dateUnknown: isWatched,
               type: 'series',
               status: isWatched ? 'watched' : 'planned',
               poster: seriesData.poster || poster,
               episode: ep.episodeNumber,
               season: ep.season,
-              airDate: ep.airDate
+              airDate: ep.airDate,
+              source: 'imdb'
             });
           });
         }
@@ -211,11 +213,13 @@ export const parseManualData = async (content, sourceType, formatType) => {
         local.push({
           id: baseId,
           title,
-          date: null, // scheduler halleder
+          date: null,
+          dateUnknown: isWatched,
           type: 'movie',
           status: isWatched ? 'watched' : 'planned',
           poster: movieDetails?.poster || poster,
-          airDate: movieDetails?.releaseDate
+          airDate: movieDetails?.releaseDate,
+          source: 'imdb'
         });
       }
       return local;
@@ -229,13 +233,15 @@ export const parseManualData = async (content, sourceType, formatType) => {
     const legacyNodes = doc.querySelectorAll('.lister-item');
     const results = await Promise.all(Array.from(legacyNodes).map(async (node) => {
       const local = [];
-      const title = node.querySelector('.lister-item-header a')?.textContent?.trim();
+      const titleLink = node.querySelector('.lister-item-header a');
+      const title = titleLink?.textContent?.trim();
       const poster = node.querySelector('.lister-item-image img')?.getAttribute('src');
+      const imdbId = titleLink?.getAttribute('href')?.match(/\/title\/(tt\d+)/)?.[1];
       const isSeries = node.textContent.includes('Series');
 
       if (!title) return local;
 
-      const baseId = `imdb_${slugify(title)}`;
+      const baseId = imdbId || `imdb_${slugify(title)}`;
 
       if (isSeries) {
         const seriesData = await fetchSeriesDetails(title).catch(() => null);
@@ -246,12 +252,14 @@ export const parseManualData = async (content, sourceType, formatType) => {
               title: `${title} - S${String(ep.season).padStart(2,'0')}E${String(ep.episodeNumber).padStart(2,'0')}: ${ep.name}`,
               originalTitle: title,
               date: null,
+              dateUnknown: isWatched,
               type: 'series',
               status: isWatched ? 'watched' : 'planned',
               poster: seriesData.poster || poster,
               episode: ep.episodeNumber,
               season: ep.season,
-              airDate: ep.airDate
+              airDate: ep.airDate,
+              source: 'imdb'
             });
           });
         }
@@ -261,16 +269,22 @@ export const parseManualData = async (content, sourceType, formatType) => {
           id: baseId,
           title,
           date: null,
+          dateUnknown: isWatched,
           type: 'movie',
           status: isWatched ? 'watched' : 'planned',
           poster: movieDetails?.poster || poster,
-          airDate: movieDetails?.releaseDate
+          airDate: movieDetails?.releaseDate,
+          source: 'imdb'
         });
       }
       return local;
     }));
 
     items.push(...results.flat());
+  }
+
+  if (items.length === 0 && (sourceType === 'planned_movies' || sourceType === 'watched_history')) {
+    throw new Error('IMDb list structure was not recognized. Export the list as CSV and import it in My Queue.');
   }
 
   console.log(`🎬 IMDb (HTML): ${items.length} öğe`);

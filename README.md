@@ -17,8 +17,8 @@
 ## ✨ Features
 
 - **Unified Calendar Dashboard:** Visually track your media consumption. See what you watched or read on specific days, and plan future content on a sleek calendar grid.
-- **IMDb & Goodreads Sync:** 
-  - Automatically fetches your watched history and planned watchlists from IMDb (Movies & TV Series).
+- **IMDb & Goodreads Sync:**
+  - Imports IMDb Watchlist and Ratings CSV exports. Public IMDb page syncing remains best-effort because IMDb can change or block its page markup.
   - Syncs your "read", "currently reading", and "to-read" shelves from Goodreads via RSS.
 - **Smart Parsing & Metadata:** Automatically extracts posters, episode numbers, season details, and release dates directly from the sources.
 - **Progressive Web App (PWA):** Install My Queue on your mobile device or desktop for a fast, native-like, full-screen experience.
@@ -34,21 +34,21 @@
 Using the app is incredibly simple:
 1. **Go to the App:** Visit [My Queue](https://tv.mehmetabak.space/).
 2. **Install PWA:** Click the "Install App" prompt on your browser for the best experience.
-3. **Connect Accounts:** Add your IMDb List URLs and Goodreads ID to sync your content.
-4. **Browse & Plan:** Click on any day on the calendar to see the details of what you've completed or scheduled.
-5. **Choose a language:** Use the **English / Turkish** button in the header to change the interface language.
+3. **Import IMDb:** Use **IMDb CSV** in the app to import an IMDb Watchlist export or Ratings export. Watchlist items are planned; ratings are marked watched, but the ratings date is not treated as a viewing date.
+4. **Connect Goodreads (optional):** Configure your Goodreads ID and key to sync shelves via RSS.
+5. **Browse & Plan:** Click on any day on the calendar to see the details of what you've completed or scheduled.
+6. **Choose a language:** Use the **English / Turkish** button in the header to change the interface language.
 
 ### For Developers (Local Setup)
 If you want to run this project locally:
 1. Clone the repository.
-2. Create a `.env` file in the root directory and add your keys:
+2. To enable Goodreads RSS and best-effort public IMDb page sync, create a `.env` file in the root directory and add the relevant values:
    ```env
    VITE_GR_KEY=your_goodreads_api_key
    VITE_GR_ID=your_goodreads_user_id
-   VITE_IMDB_WATCHLIST_URL=your_imdb_watchlist_url
-   VITE_IMDB_WATCHED_URL=your_imdb_watched_history_url
    VITE_TMDB_API_KEY=***_your_key
    ```
+   `VITE_IMDB_WATCHLIST_URL` and `VITE_IMDB_WATCHED_URL` are optional; IMDb CSV import does not require either setting.
 3. Run `npm install` and `npm run dev` to start the Vite server.
 
 ## 💡 Upcoming Features & Enhancements
@@ -82,11 +82,14 @@ This project was brought to life with these amazing technologies:
 - **Tailwind CSS:** For the sleek, responsive, and customizable design.
 - **Date-fns:** For robust calendar math and date formatting.
 - **Lucide React:** For clean and modern iconography.
-- **DOMParser API:** Custom scraping and parsing logic for IMDb and Goodreads feeds.
+- **IMDb CSV imports:** Parses IMDb exports locally in the browser; does not require an IMDb password, API key, or private API.
+- **DOMParser API:** Best-effort parsing for public IMDb and Goodreads pages/feeds.
 
 ## Testing
 
 Run the utility tests with `npm test`; run `npm run build` to verify the production app.
+
+IMDb may change or block public list pages, so the CSV export/import flow is the supported path. IMDb ratings do not provide a reliable viewing date; My Queue leaves the completion date blank rather than inventing one. Scheduled dates for planned titles are retained when the same IMDb title is synced again.
 
 ## 📄 License
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { enUS, tr } from 'date-fns/locale';
-import { CirclePlus, RefreshCw, X } from 'lucide-react';
+import { CirclePlus, RefreshCw, Upload, X } from 'lucide-react';
 import { useMedia } from '../../store/MediaStore';
 import TranslateTree from '../TranslateTree';
 
@@ -13,10 +13,46 @@ const Header = ({
   language = 'tr',
   onLanguageChange = () => {}
 }) => {
-  const { loading, syncData, addManualItem } = useMedia();
+  const { loading, syncMessage, syncData, importIMDbCsv, addManualItem } = useMedia();
   const [isAdding, setIsAdding] = useState(false);
+  const [isImportingIMDb, setIsImportingIMDb] = useState(false);
+  const [importMode, setImportMode] = useState('watchlist');
+  const [importMessage, setImportMessage] = useState('');
+  const [importError, setImportError] = useState('');
   const [formError, setFormError] = useState('');
   const dateLocale = language === 'en' ? enUS : tr;
+
+  const handleIMDbCsv = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setImportError('');
+    setImportMessage('');
+    try {
+      const result = await importIMDbCsv(await file.text(), importMode);
+      setImportMessage(language === 'en'
+        ? `Imported ${result.imported} IMDb titles${result.skipped ? `; skipped ${result.skipped} unsupported rows` : ''}.`
+        : `${result.imported} IMDb içeriği içe aktarıldı${result.skipped ? `; ${result.skipped} desteklenmeyen satır atlandı` : ''}.`);
+    } catch (error) {
+      setImportError(error.message);
+    } finally {
+      input.value = '';
+    }
+  };
+
+  const syncMessageText = syncMessage?.key === 'missingSources'
+    ? (language === 'en'
+      ? 'Import an IMDb CSV or configure a supported source.'
+      : 'IMDb CSV içe aktarın veya desteklenen bir kaynak yapılandırın.')
+    : syncMessage?.key === 'sourceFailures'
+      ? (language === 'en'
+        ? `Some sources failed (${syncMessage.sources}); saved items were retained.`
+        : `Bazı kaynaklar eşitlenemedi (${syncMessage.sources}); kayıtlar korundu.`)
+      : syncMessage?.key === 'syncFailed'
+        ? (language === 'en'
+          ? `Sync failed; saved items were kept. ${syncMessage.detail}`
+          : `Eşitleme başarısız; kayıtlar korundu. ${syncMessage.detail}`)
+        : '';
 
   const submitManualItem = (event) => {
     event.preventDefault();
@@ -57,6 +93,19 @@ const Header = ({
           <CirclePlus size={16} />
           <span className="hidden sm:inline">Manuel ekle</span>
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setImportMessage('');
+            setImportError('');
+            setIsImportingIMDb(true);
+          }}
+          aria-label="IMDb CSV içe aktar"
+          className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text-main hover:border-accent"
+        >
+          <Upload size={16} />
+          <span className="hidden sm:inline">IMDb CSV</span>
+        </button>
         {showCalendarNavigation && (
           <div className="flex items-center bg-surface rounded-lg border border-border p-1">
             <button onClick={onPrevMonth} className="px-3 py-1 hover:text-white text-text-muted text-xs">←</button>
@@ -76,6 +125,11 @@ const Header = ({
           <RefreshCw size={18} />
         </button>
       </div>
+      {syncMessageText && (
+        <p role="status" className="absolute right-4 top-full mt-1 max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-muted shadow-lg">
+          {syncMessageText}
+        </p>
+      )}
       {isAdding && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <form
@@ -128,6 +182,54 @@ const Header = ({
               Kaydet
             </button>
           </form>
+        </div>
+      )}
+      {isImportingIMDb && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="imdb-import-title"
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="imdb-import-title" className="font-semibold text-text-main">
+                IMDb CSV içe aktar
+              </h2>
+              <button type="button" onClick={() => setIsImportingIMDb(false)} aria-label="Kapat">
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs text-text-muted">
+              IMDb’den indirdiğiniz CSV dosyasını seçin. Derecelendirme dışa aktarımındaki “Date Rated” izleme tarihi değildir ve takvim tarihi olarak kullanılmaz.
+            </p>
+            <label className="block space-y-1 text-xs text-text-muted">
+              IMDb dışa aktarım türü
+              <select
+                value={importMode}
+                onChange={(event) => setImportMode(event.target.value)}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-main"
+              >
+                <option value="watchlist">Watchlist (planlanacak)</option>
+                <option value="ratings">Ratings (izlendi; tarih bilinmiyor)</option>
+              </select>
+            </label>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleIMDbCsv}
+              className="w-full text-xs text-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-background file:px-3 file:py-2 file:text-text-main"
+            />
+            {importMessage && <p role="status" className="text-xs text-green-400">{importMessage}</p>}
+            {importError && <p role="alert" className="text-xs text-red-400">{importError}</p>}
+            <button
+              type="button"
+              onClick={() => setIsImportingIMDb(false)}
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm text-text-main"
+            >
+              Kapat
+            </button>
+          </div>
         </div>
       )}
     </header>

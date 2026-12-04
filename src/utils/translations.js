@@ -3,6 +3,13 @@ const ENGLISH = {
   Liste: 'List',
   İstatistik: 'Statistics',
   'Manuel ekle': 'Add manually',
+  'IMDb CSV': 'IMDb CSV',
+  'IMDb CSV içe aktar': 'Import IMDb CSV',
+  'IMDb dışa aktarım türü': 'IMDb export type',
+  'Watchlist (planlanacak)': 'Watchlist (to plan)',
+  'Ratings (izlendi; tarih bilinmiyor)': 'Ratings (watched; date unknown)',
+  'IMDb’den indirdiğiniz CSV dosyasını seçin. Derecelendirme dışa aktarımındaki “Date Rated” izleme tarihi değildir ve takvim tarihi olarak kullanılmaz.':
+    'Select a CSV downloaded from IMDb. “Date Rated” in a ratings export is not a viewing date and is not used as a calendar date.',
   'Verileri Şimdi Çek': 'Sync data now',
   'Manuel içerik ekle': 'Add a manual item',
   Kapat: 'Close',

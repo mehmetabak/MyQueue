@@ -1,9 +1,8 @@
-/* eslint-disable no-unused-vars */
 import {
   addDays, startOfDay, format, isAfter, isValid,
-  startOfWeek, addWeeks, isSameDay, parseISO, isBefore, subDays, differenceInDays
+  startOfWeek, addWeeks, isSameDay, parseISO, isBefore, differenceInDays
 } from 'date-fns';
-import { fetchPoster } from '../services/tmdb';
+import { fetchPoster } from '../services/tmdb.js';
 
 // ─── Kalıcı Tarih Deposu ────────────────────────────────────────────────────
 // Key stratejisi:
@@ -45,12 +44,6 @@ const stableKey = (item) => {
   return base;
 };
 
-// Geçmiş rastgele tarih (son 2 yıl)
-const getRandomPastDate = () => {
-  const daysAgo = Math.floor(Math.random() * 730) + 1;
-  return format(subDays(new Date(), daysAgo), 'yyyy-MM-dd');
-};
-
 // ─── Yardımcı: Bölümün "gelecek" sayılıp sayılmayacağına karar ver ──────────
 // Mantık:
 //   1. airDate yok → gelecek değil, kuyruğa al
@@ -66,16 +59,23 @@ const isValidUpcoming = (airDateStr, today) => {
 };
 
 // ─── Ana Fonksiyon ───────────────────────────────────────────────────────────
-export const distributeContent = async (rawItems, existingItems = []) => {
+export const distributeContent = async (rawItems, existingItems = [], now = new Date()) => {
   if (!rawItems || !Array.isArray(rawItems)) return existingItems || [];
 
-  const today = startOfDay(new Date());
+  const today = startOfDay(now);
+  const existingById = new Map(
+    (Array.isArray(existingItems) ? existingItems : [])
+      .filter((item) => item?.id)
+      .map((item) => [item.id, item])
+  );
   console.log(`🔄 Scheduler: ${rawItems.length} öğe işleniyor...`);
 
   const watchedDates = getWatchedDates();
+  const preservedPlanIds = new Set();
 
   // 1. Zenginleştirme (poster) + tarih doğrulama
   const processedItems = await Promise.all(rawItems.map(async (item) => {
+    const previous = existingById.get(item.id);
     let poster = item.poster;
     if (!poster && item.type !== 'book') {
       poster = await fetchPoster(item.title, item.type === 'series' ? 'tv' : 'movie');
@@ -83,9 +83,19 @@ export const distributeContent = async (rawItems, existingItems = []) => {
 
     let validDate = null;
     if (item.date && isValid(parseISO(item.date))) validDate = item.date;
+    const preservedPlanDate = item.status === 'planned' &&
+      previous?.status === 'planned' &&
+      previous.isRescheduled &&
+      previous.date &&
+      isValid(parseISO(previous.date)) &&
+      !isBefore(parseISO(previous.date), today)
+      ? previous.date
+      : null;
+    if (preservedPlanDate) preservedPlanIds.add(item.id);
 
     // İzlenmiş ama tarih yok → localStorage'dan al
-    if ((item.status === 'watched' || item.status === 'read') && !validDate) {
+    if ((item.status === 'watched' || item.status === 'read') &&
+        !validDate && !item.dateUnknown) {
       const key = stableKey(item);
       if (watchedDates[key]) {
         validDate = watchedDates[key];
@@ -93,7 +103,12 @@ export const distributeContent = async (rawItems, existingItems = []) => {
       }
     }
 
-    return { ...item, poster, date: validDate, status: item.status || 'planned' };
+    return {
+      ...item,
+      poster,
+      date: preservedPlanDate || validDate,
+      status: item.status || 'planned'
+    };
   }));
 
   // 2. Gruplama
@@ -104,22 +119,22 @@ export const distributeContent = async (rawItems, existingItems = []) => {
   const upcomingReleases = [];
 
   processedItems.forEach(item => {
+    if (preservedPlanIds.has(item.id)) {
+      fixedItems.push({ ...item, isRescheduled: true });
+      return;
+    }
+
     // A) İzlenmiş / okunmuş → tarihi sabitle
     if (item.status === 'watched' || item.status === 'read') {
       const key = stableKey(item);
       let finalDate = item.date;
 
-      if (!finalDate) {
+      if (!finalDate && !item.dateUnknown) {
         // Daha önce kaydedilmiş mi?
         if (watchedDates[key]) {
           finalDate = watchedDates[key];
-        } else {
-          // İlk kez: rastgele geçmiş tarih üret ve kaydet
-          finalDate = getRandomPastDate();
-          saveWatchedDate(key, finalDate);
-          console.log(`💾 Yeni tarih kaydedildi: ${item.title} → ${finalDate}`);
         }
-      } else {
+      } else if (finalDate) {
         // Tarihi olan öğeleri de kaydet (bir sonraki sync için garanti)
         if (!watchedDates[key]) saveWatchedDate(key, finalDate);
       }
