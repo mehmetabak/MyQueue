@@ -26,6 +26,7 @@
 - **Dual Views:** Easily switch between the detailed **Calendar** grid and the streamlined **List** view.
 - **Manual Entries:** Add custom movies, series, and books to your queue without IMDb or Goodreads.
 - **Queue Statistics:** Review totals by completion state and media type, genre counts, and a six-month completion chart; manually record time spent on completed custom entries.
+- **Turkish and English Interface:** Switch the interface language from the header; calendar and statistics month names follow the selected language.
 
 ## 🛠️ Usage & Setup
 
@@ -35,6 +36,7 @@ Using the app is incredibly simple:
 2. **Install PWA:** Click the "Install App" prompt on your browser for the best experience.
 3. **Connect Accounts:** Add your IMDb List URLs and Goodreads ID to sync your content.
 4. **Browse & Plan:** Click on any day on the calendar to see the details of what you've completed or scheduled.
+5. **Choose a language:** Use the **English / Turkish** button in the header to change the interface language.
 
 ### For Developers (Local Setup)
 If you want to run this project locally:
@@ -57,7 +59,7 @@ This project is under continuous development. The next major update will revolut
 - **🤖 Google Gemini AI Integration:** Smart scheduling! Gemini will analyze your watch/read habits and automatically suggest a balanced calendar schedule for your backlogs.
 - **🎙️ Conversational Planning:** Use voice commands or natural text (e.g., *"Schedule Lord of the Rings for this weekend"* or *"Plan 2 chapters of Dune for tonight"*) and the AI will update your calendar automatically.
 - [x] **Advanced Statistics:** Show genre counts and manually tracked time in the queue summary.
-- **More Language Support**
+- [x] **More Language Support:** Add English alongside the Turkish interface.
 
 Genre and time-spent statistics are based on optional metadata entered for manual items; IMDb and Goodreads feeds do not provide reliable viewing or reading durations.
 

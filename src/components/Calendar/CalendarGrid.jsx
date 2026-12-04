@@ -4,8 +4,9 @@ import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   eachDayOfInterval, isSameMonth, isToday
 } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { enUS, tr } from 'date-fns/locale';
 import { X, Film, CheckCircle2 } from 'lucide-react';
+import TranslateTree from '../TranslateTree';
 
 const WEEK_DAYS   = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const EMPTY_ITEMS = [];
@@ -99,9 +100,11 @@ const DayCell = memo(({ day, isCurrentMonth, dayItems, limit, onExpand }) => {
   );
 });
 
-const DayPopup = memo(({ expandedDay, onClose }) => {
+const DayPopup = memo(({ expandedDay, onClose, language }) => {
   if (!expandedDay) return null;
+  const dateLocale = language === 'en' ? enUS : tr;
   return (
+    <TranslateTree language={language}>
     <div
       className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-4"
       onClick={onClose}
@@ -113,7 +116,7 @@ const DayPopup = memo(({ expandedDay, onClose }) => {
         <div className="p-4 border-b border-border flex justify-between items-center shrink-0">
           <div>
             <h3 className="font-bold text-base sm:text-lg text-text-main">
-              {format(expandedDay.date, 'd MMMM yyyy', { locale: tr })}
+              {format(expandedDay.date, 'd MMMM yyyy', { locale: dateLocale })}
             </h3>
             <p className="text-[10px] text-text-muted uppercase tracking-wider">
               {expandedDay.items.length} Öğe
@@ -180,10 +183,11 @@ const DayPopup = memo(({ expandedDay, onClose }) => {
         <div className="h-4 shrink-0 sm:hidden" />
       </div>
     </div>
+    </TranslateTree>
   );
 });
 
-const CalendarGrid = ({ currentDate, items = [], cellLimit = 3 }) => {
+const CalendarGrid = ({ currentDate, items = [], cellLimit = 3, language = 'tr' }) => {
   const [expandedDay, setExpandedDay] = useState(null);
 
   const days = useMemo(() => {
@@ -244,6 +248,7 @@ const CalendarGrid = ({ currentDate, items = [], cellLimit = 3 }) => {
   const rowH = `${100 / days.rowCount}%`;
 
   return (
+    <TranslateTree language={language}>
     <div className="flex flex-col h-full w-full bg-background select-none">
       <div className="grid grid-cols-7 border-b border-border bg-surface/50 shrink-0">
         {WEEK_DAYS.map(d => (
@@ -275,8 +280,9 @@ const CalendarGrid = ({ currentDate, items = [], cellLimit = 3 }) => {
         </div>
       </div>
 
-      <DayPopup expandedDay={expandedDay} onClose={handleClose} />
+      <DayPopup expandedDay={expandedDay} onClose={handleClose} language={language} />
     </div>
+    </TranslateTree>
   );
 };
 

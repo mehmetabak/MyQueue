@@ -1,8 +1,9 @@
 import { createElement, useMemo } from 'react';
 import { BarChart3, BookOpen, CheckCircle2, Film, ListOrdered, Tv } from 'lucide-react';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { enUS, tr } from 'date-fns/locale';
 import { getMediaStats } from '../utils/mediaStats';
+import TranslateTree from './TranslateTree';
 
 const TYPE_LABELS = {
   movie: { label: 'Film', icon: Film, color: 'bg-emerald-400' },
@@ -10,11 +11,13 @@ const TYPE_LABELS = {
   book: { label: 'Kitap', icon: BookOpen, color: 'bg-amber-400' }
 };
 
-const StatisticsView = ({ items }) => {
+const StatisticsView = ({ items, language = 'tr' }) => {
   const stats = useMemo(() => getMediaStats(items), [items]);
   const maxMonthly = Math.max(1, ...stats.months.map((month) => month.count));
+  const dateLocale = language === 'en' ? enUS : tr;
 
   return (
+    <TranslateTree language={language}>
     <section className="flex-1 overflow-y-auto p-4 lg:p-8">
       <div className="mx-auto max-w-4xl space-y-5">
         <div>
@@ -75,7 +78,7 @@ const StatisticsView = ({ items }) => {
                     title={`${month.count} tamamlanan`}
                   />
                   <span className="text-[10px] capitalize text-text-muted">
-                    {format(month.date, 'MMM', { locale: tr })}
+                    {format(month.date, 'MMM', { locale: dateLocale })}
                   </span>
                 </div>
               ))}
@@ -110,6 +113,7 @@ const StatisticsView = ({ items }) => {
         </div>
       </div>
     </section>
+    </TranslateTree>
   );
 };
 
