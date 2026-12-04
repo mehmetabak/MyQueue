@@ -47,7 +47,6 @@ If you want to run this project locally:
    VITE_GR_ID=your_goodreads_user_id
    VITE_IMDB_WATCHLIST_URL=your_imdb_watchlist_url
    VITE_IMDB_WATCHED_URL=your_imdb_watched_history_url
-   VITE_GEMINI_API_KEY=***_your_key
    VITE_TMDB_API_KEY=***_your_key
    ```
 3. Run `npm install` and `npm run dev` to start the Vite server.
@@ -62,6 +61,7 @@ This project is under continuous development. The next major update will revolut
 - [x] **More Language Support:** Add English alongside the Turkish interface.
 
 Genre and time-spent statistics are based on optional metadata entered for manual items; IMDb and Goodreads feeds do not provide reliable viewing or reading durations.
+Gemini and conversational planning remain deferred until a server-side API with abuse protection is configured. Do not place Gemini secrets in `VITE_*` variables, which are exposed to browser code.
 
 ## 🤝 Contributing
 
