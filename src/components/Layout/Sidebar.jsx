@@ -71,8 +71,11 @@ const Sidebar = ({ activeTab, onClose }) => {
   return (
     <aside className={`
       bg-surface border-l border-border flex-col overflow-hidden transition-all
-      ${activeTab === 'upcoming' ? 'flex flex-1 w-full relative z-0' : 'hidden'} 
-      lg:flex lg:w-80 lg:h-full lg:static lg:z-auto
+      ${activeTab === 'statistics'
+        ? 'hidden'
+        : activeTab === 'upcoming'
+          ? 'flex flex-1 w-full relative z-0 lg:flex lg:w-80 lg:h-full lg:static lg:z-auto'
+          : 'hidden lg:flex lg:w-80 lg:h-full lg:static lg:z-auto'}
     `}>
       
       {/* MODERN STICKY HEADER ALANI */}

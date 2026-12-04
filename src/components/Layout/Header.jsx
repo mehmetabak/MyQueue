@@ -4,7 +4,7 @@ import { tr } from 'date-fns/locale';
 import { CirclePlus, RefreshCw, X } from 'lucide-react';
 import { useMedia } from '../../store/MediaStore';
 
-const Header = ({ currentDate, onPrevMonth, onNextMonth }) => {
+const Header = ({ currentDate, onPrevMonth, onNextMonth, showCalendarNavigation = true }) => {
   const { loading, syncData, addManualItem } = useMedia();
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState('');
@@ -39,13 +39,15 @@ const Header = ({ currentDate, onPrevMonth, onNextMonth }) => {
           <CirclePlus size={16} />
           <span className="hidden sm:inline">Manuel ekle</span>
         </button>
-        <div className="flex items-center bg-surface rounded-lg border border-border p-1">
-          <button onClick={onPrevMonth} className="px-3 py-1 hover:text-white text-text-muted text-xs">←</button>
-          <span className="text-sm font-medium px-2 min-w-[100px] text-center capitalize">
-            {format(currentDate, 'MMMM yyyy', { locale: tr })}
-          </span>
-          <button onClick={onNextMonth} className="px-3 py-1 hover:text-white text-text-muted text-xs">→</button>
-        </div>
+        {showCalendarNavigation && (
+          <div className="flex items-center bg-surface rounded-lg border border-border p-1">
+            <button onClick={onPrevMonth} className="px-3 py-1 hover:text-white text-text-muted text-xs">←</button>
+            <span className="text-sm font-medium px-2 min-w-[100px] text-center capitalize">
+              {format(currentDate, 'MMMM yyyy', { locale: tr })}
+            </span>
+            <button onClick={onNextMonth} className="px-3 py-1 hover:text-white text-text-muted text-xs">→</button>
+          </div>
+        )}
 
         <button 
           onClick={syncData} 

@@ -25,6 +25,7 @@
 - **Performance Optimized:** Features background syncing, smart local storage caching, and `requestIdleCallback` image preloading for a buttery smooth UI.
 - **Dual Views:** Easily switch between the detailed **Calendar** grid and the streamlined **List** view.
 - **Manual Entries:** Add custom movies, series, and books to your queue without IMDb or Goodreads.
+- **Queue Statistics:** Review totals by completion state and media type, plus a six-month completion chart.
 
 ## 🛠️ Usage & Setup
 
@@ -55,7 +56,7 @@ This project is under continuous development. The next major update will revolut
 
 - **🤖 Google Gemini AI Integration:** Smart scheduling! Gemini will analyze your watch/read habits and automatically suggest a balanced calendar schedule for your backlogs.
 - **🎙️ Conversational Planning:** Use voice commands or natural text (e.g., *"Schedule Lord of the Rings for this weekend"* or *"Plan 2 chapters of Dune for tonight"*) and the AI will update your calendar automatically.
-- **Advanced Statistics:** Visual charts showing your monthly viewing/reading habits, favorite genres, and time spent.
+- **Advanced Statistics:** Add genre and time-spent insights to the current queue summary.
 - **More Language Support**
 
 ## 🤝 Contributing
