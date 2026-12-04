@@ -4,6 +4,11 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useRe
 import { fetchHtmlContent } from '../services/proxy';
 import { parseManualData } from '../services/parser';
 import { distributeContent } from '../utils/scheduler';
+import {
+  createManualEntry,
+  mergeManualEntries,
+  readManualEntries
+} from '../utils/manualEntry';
 
 // ── Ortam değişkenleri ────────────────────────────────────────────────────────
 // Eksik değişken varsa geliştirici konsolda açık hata görür.
@@ -62,7 +67,11 @@ export const MediaProvider = ({ children }) => {
   const [items, setItems] = useState(() => {
     try {
       const local = localStorage.getItem('myqueue_data');
-      return local ? JSON.parse(local) : [];
+      const scheduled = local ? JSON.parse(local) : [];
+      return mergeManualEntries(
+        Array.isArray(scheduled) ? scheduled : [],
+        readManualEntries(localStorage.getItem('myqueue_manual'))
+      );
     } catch { return []; }
   });
 
@@ -88,12 +97,16 @@ export const MediaProvider = ({ children }) => {
       console.log(`🧩 Toplam ${allItems.length} öğe Scheduler'a gidiyor.`);
 
       const scheduledData = await distributeContent(allItems);
-      console.log('📅 Takvime Giden Final Veri:', scheduledData.length);
+      const nextItems = mergeManualEntries(
+        scheduledData,
+        readManualEntries(localStorage.getItem('myqueue_manual'))
+      );
+      console.log('📅 Takvime Giden Final Veri:', nextItems.length);
 
-      setItems(scheduledData);
+      setItems(nextItems);
 
       try {
-        localStorage.setItem('myqueue_data', JSON.stringify(scheduledData));
+        localStorage.setItem('myqueue_data', JSON.stringify(nextItems));
       } catch (e) {
         console.warn('localStorage yazma hatası:', e);
       }
@@ -105,6 +118,14 @@ export const MediaProvider = ({ children }) => {
     }
   }, []);
 
+  const addManualItem = useCallback((details) => {
+    const entry = createManualEntry(details);
+    const manualItems = readManualEntries(localStorage.getItem('myqueue_manual'));
+    localStorage.setItem('myqueue_manual', JSON.stringify([...manualItems, entry]));
+    setItems((current) => [...current, entry]);
+    return entry;
+  }, []);
+
   React.useEffect(() => {
     if (!isInitialized.current) {
       isInitialized.current = true;
@@ -113,7 +134,10 @@ export const MediaProvider = ({ children }) => {
   }, [items.length, syncData]);
 
   const dataValue    = useMemo(() => ({ items }),           [items]);
-  const actionsValue = useMemo(() => ({ loading, syncData }), [loading, syncData]);
+  const actionsValue = useMemo(
+    () => ({ loading, syncData, addManualItem }),
+    [loading, syncData, addManualItem]
+  );
 
   return (
     <MediaDataContext.Provider value={dataValue}>

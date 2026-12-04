@@ -24,6 +24,7 @@
 - **Progressive Web App (PWA):** Install My Queue on your mobile device or desktop for a fast, native-like, full-screen experience.
 - **Performance Optimized:** Features background syncing, smart local storage caching, and `requestIdleCallback` image preloading for a buttery smooth UI.
 - **Dual Views:** Easily switch between the detailed **Calendar** grid and the streamlined **List** view.
+- **Manual Entries:** Add custom movies, series, and books to your queue without IMDb or Goodreads.
 
 ## 🛠️ Usage & Setup
 
@@ -54,7 +55,6 @@ This project is under continuous development. The next major update will revolut
 
 - **🤖 Google Gemini AI Integration:** Smart scheduling! Gemini will analyze your watch/read habits and automatically suggest a balanced calendar schedule for your backlogs.
 - **🎙️ Conversational Planning:** Use voice commands or natural text (e.g., *"Schedule Lord of the Rings for this weekend"* or *"Plan 2 chapters of Dune for tonight"*) and the AI will update your calendar automatically.
-- **Manual Entries:** Add custom media, games, or podcasts that aren't on IMDb or Goodreads.
 - **Advanced Statistics:** Visual charts showing your monthly viewing/reading habits, favorite genres, and time spent.
 - **More Language Support**
 
@@ -78,6 +78,10 @@ This project was brought to life with these amazing technologies:
 - **Date-fns:** For robust calendar math and date formatting.
 - **Lucide React:** For clean and modern iconography.
 - **DOMParser API:** Custom scraping and parsing logic for IMDb and Goodreads feeds.
+
+## Testing
+
+Run the utility tests with `npm test`; run `npm run build` to verify the production app.
 
 ## 📄 License
 
