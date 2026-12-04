@@ -1,6 +1,6 @@
 // src/services/imdb.js
 import { fetchHtmlContent } from './proxy';
-import { analyzeContent } from './gemini';
+import { parseManualData } from './parser';
 
 export const syncIMDbWatchlist = async (url) => {
   // Proxy üzerinden HTML çek
@@ -11,6 +11,5 @@ export const syncIMDbWatchlist = async (url) => {
     return [];
   }
   
-  // Gemini ile analiz et
-  return await analyzeContent(html, "IMDb Watchlist");
+  return parseManualData(html, 'planned_movies', 'html');
 };

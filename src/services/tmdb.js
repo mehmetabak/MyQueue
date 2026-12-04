@@ -1,6 +1,6 @@
 // src/services/tmdb.js
 
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY // Demo Key
+const API_KEY = import.meta.env?.VITE_TMDB_API_KEY;
 const BASE_URL = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w200";
 
@@ -8,6 +8,7 @@ const IMAGE_BASE = "https://image.tmdb.org/t/p/w200";
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export const fetchPoster = async (title, type) => {
+  if (!API_KEY) return null;
   try {
     await delay(100); // Rate limit koruması
     const searchType = type === 'series' ? 'tv' : 'movie';
@@ -25,6 +26,7 @@ export const fetchPoster = async (title, type) => {
 
 // Dizi Detaylarını ve Tüm Sezonların Bölümlerini Çek
 export const fetchSeriesDetails = async (title, maxSeasons = 19) => {
+  if (!API_KEY) return null;
   try {
     // 1. Diziyi Ara ve ID bul
     await delay(100);
@@ -97,6 +99,7 @@ export const fetchSeriesDetails = async (title, maxSeasons = 19) => {
 
 // Film Detaylarını Çek (çıkış tarihi için)
 export const fetchMovieDetails = async (title) => {
+  if (!API_KEY) return null;
   try {
     await delay(100);
     const searchRes = await fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(title)}`);

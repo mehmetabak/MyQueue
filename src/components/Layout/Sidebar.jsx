@@ -4,12 +4,14 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { Film, Tv, BookOpen, CheckCircle2, Clock, ListOrdered, Grid2X2 } from 'lucide-react';
 import { format } from 'date-fns';
-import { tr } from 'date-fns/locale';
+import { enUS, tr } from 'date-fns/locale';
 import { useMedia } from '../../store/MediaStore';
+import TranslateTree from '../TranslateTree';
 
-const Sidebar = ({ activeTab, onClose }) => {
+const Sidebar = ({ activeTab, onClose, language = 'tr' }) => {
   const { items } = useMedia();
   const safeItems = Array.isArray(items) ? items : [];
+  const dateLocale = language === 'en' ? enUS : tr;
 
   const [activeList, setActiveList] = useState('upcoming');
   const [activeFilter, setActiveFilter] = useState('all');
@@ -69,10 +71,14 @@ const Sidebar = ({ activeTab, onClose }) => {
   ];
 
   return (
+    <TranslateTree language={language}>
     <aside className={`
       bg-surface border-l border-border flex-col overflow-hidden transition-all
-      ${activeTab === 'upcoming' ? 'flex flex-1 w-full relative z-0' : 'hidden'} 
-      lg:flex lg:w-80 lg:h-full lg:static lg:z-auto
+      ${activeTab === 'statistics'
+        ? 'hidden'
+        : activeTab === 'upcoming'
+          ? 'flex flex-1 w-full relative z-0 lg:flex lg:w-80 lg:h-full lg:static lg:z-auto'
+          : 'hidden lg:flex lg:w-80 lg:h-full lg:static lg:z-auto'}
     `}>
       
       {/* MODERN STICKY HEADER ALANI */}
@@ -206,7 +212,7 @@ const Sidebar = ({ activeTab, onClose }) => {
                       </span>
                       {item.date && (
                         <span className={`text-[10px] sm:text-[9px] font-medium ${isCompleted ? 'text-green-500/80' : 'text-text-muted'}`}>
-                          {format(new Date(item.date), 'd MMM yyyy', { locale: tr })}
+                          {format(new Date(item.date), 'd MMM yyyy', { locale: dateLocale })}
                         </span>
                       )}
                     </div>
@@ -219,6 +225,7 @@ const Sidebar = ({ activeTab, onClose }) => {
         )}
       </div>
     </aside>
+    </TranslateTree>
   );
 };
 
