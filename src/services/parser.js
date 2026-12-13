@@ -16,6 +16,59 @@ const slugify = (str = '') =>
 const episodeId = (imdbId, season, ep) =>
   `${imdbId}_S${String(season).padStart(2,'0')}E${String(ep).padStart(2,'0')}`;
 
+const extractJsonLdListEdges = (scripts) => {
+  const edges = [];
+
+  const visit = (value) => {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+
+    const types = [value['@type']].flat().filter((type) => typeof type === 'string');
+    if (types.some((type) => type.toLowerCase() === 'itemlist')) {
+      for (const entry of [value.itemListElement].flat().filter(Boolean)) {
+        const item = entry?.item || entry;
+        const title = item?.name || item?.title;
+        const url = item?.url || item?.['@id'] || entry?.url;
+        const imdbId = url?.match(/\/title\/(tt\d+)/)?.[1] || url?.match(/\b(tt\d+)\b/)?.[1];
+        if (!title || !imdbId) continue;
+
+        const itemTypes = [item['@type']].flat().filter((type) => typeof type === 'string');
+        const image = Array.isArray(item.image) ? item.image[0] : item.image;
+        const poster = typeof image === 'string' ? image : image?.url;
+        const yearValue = item.datePublished ?? item.year;
+        const year = Number(String(yearValue ?? '').slice(0, 4)) || null;
+
+        edges.push({
+          listItem: {
+            id: imdbId,
+            titleText: { text: title },
+            originalTitleText: { text: title },
+            titleType: { id: itemTypes[0] || '' },
+            primaryImage: { url: poster },
+            releaseYear: { year }
+          }
+        });
+      }
+      return;
+    }
+
+    Object.values(value).forEach(visit);
+  };
+
+  scripts.forEach((script) => {
+    try {
+      visit(JSON.parse(script.textContent));
+    } catch {
+      // Ignore malformed JSON-LD blocks and keep checking other page data.
+    }
+  });
+
+  return edges;
+};
+
 // ─── Yardımcılar ──────────────────────────────────────────────────────────────
 export const parseManualData = async (content, sourceType, formatType) => {
   if (!content) return [];
@@ -79,9 +132,12 @@ export const parseManualData = async (content, sourceType, formatType) => {
 
   // ✅ YÖNTEM 1: __NEXT_DATA__ JSON
   const nextDataScript = doc.querySelector('script#__NEXT_DATA__');
-  if (nextDataScript) {
+  const jsonLdEdges = extractJsonLdListEdges(
+    Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))
+  );
+  if (nextDataScript || jsonLdEdges.length > 0) {
     try {
-      const json = JSON.parse(nextDataScript.textContent);
+      const json = nextDataScript ? JSON.parse(nextDataScript.textContent) : {};
 
       const watchlistEdges =
         json?.props?.pageProps?.mainColumnData?.predefinedList?.titleListItemSearch?.edges ||
@@ -94,7 +150,11 @@ export const parseManualData = async (content, sourceType, formatType) => {
         json?.props?.pageProps?.list?.items?.edges ||
         json?.props?.pageProps?.mainColumnData?.titleListItemSearch?.edges || [];
 
-      const edges = watchlistEdges.length > 0 ? watchlistEdges : listEdges;
+      const edges = watchlistEdges.length > 0
+        ? watchlistEdges
+        : listEdges.length > 0
+          ? listEdges
+          : jsonLdEdges;
 
       if (edges.length > 0) {
         const results = await Promise.all(edges.map(async (edge) => {
@@ -173,11 +233,11 @@ export const parseManualData = async (content, sourceType, formatType) => {
         if (items.length === 0) {
           throw new Error('IMDb list structure was not recognized. Export the list as CSV and import it in My Queue.');
         }
-        console.log(`🎬 IMDb (__NEXT_DATA__): ${items.length} öğe`);
+        console.log(`🎬 IMDb (structured data): ${items.length} öğe`);
         return items;
       }
     } catch (e) {
-      console.warn('⚠️ __NEXT_DATA__ parse hatası:', e);
+      console.warn('⚠️ IMDb structured data parse hatası:', e);
     }
   }
 
