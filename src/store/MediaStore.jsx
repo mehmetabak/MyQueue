@@ -5,6 +5,7 @@ import { fetchHtmlContent } from '../services/proxy';
 import { parseManualData } from '../services/parser';
 import { syncSources } from '../services/sourceSync';
 import { parseIMDbCsv } from '../services/imdbCsv';
+import { parseGoodreadsCsv } from '../services/goodreadsCsv';
 import { distributeContent } from '../utils/scheduler';
 import {
   createManualEntry,
@@ -13,30 +14,13 @@ import {
 } from '../utils/manualEntry';
 
 // ── Optional integration settings ────────────────────────────────────────────
-const GR_ID              = import.meta.env.VITE_GR_ID;
 const IMDB_WATCHLIST_URL = import.meta.env.VITE_IMDB_WATCHLIST_URL;
 const IMDB_WATCHED_URL   = import.meta.env.VITE_IMDB_WATCHED_URL;
 const IMPORTED_IMDB_KEY  = 'myqueue_imdb_imports';
+const IMPORTED_GOODREADS_KEY = 'myqueue_goodreads_imports';
 
 // ── Kaynaklar ─────────────────────────────────────────────────────────────────
 const SOURCES = [
-  ...(GR_ID ? [
-    {
-      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?shelf=read`,
-      type:   'watched_books',
-      format: 'rss',
-    },
-    {
-      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?shelf=currently-reading`,
-      type:   'books_reading',
-      format: 'rss',
-    },
-    {
-      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?shelf=to-read`,
-      type:   'planned_books',
-      format: 'rss',
-    }
-  ] : []),
   ...(IMDB_WATCHLIST_URL ? [
     {
       url:    IMDB_WATCHLIST_URL,
@@ -64,6 +48,23 @@ const readIMDbImports = () => {
         typeof item.title === 'string' &&
         (item.type === 'movie' || item.type === 'series') &&
         (item.status === 'planned' || item.status === 'watched')
+      )
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const readGoodreadsImports = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(IMPORTED_GOODREADS_KEY) || '[]');
+    return Array.isArray(stored)
+      ? stored.filter((item) =>
+        item?.isImported === true &&
+        item.source === 'goodreads' &&
+        item.type === 'book' &&
+        typeof item.title === 'string' &&
+        ['planned', 'reading', 'watched'].includes(item.status)
       )
       : [];
   } catch {
@@ -107,7 +108,7 @@ export const MediaProvider = ({ children }) => {
     setSyncMessage('');
 
     try {
-      const importedItems = readIMDbImports();
+      const importedItems = [...readIMDbImports(), ...readGoodreadsImports()];
       const configuredSources = SOURCES.filter((source) => source.url);
       if (configuredSources.length === 0 && importedItems.length === 0 && items.length === 0) {
         setSyncMessage({ key: 'missingSources' });
@@ -179,6 +180,14 @@ export const MediaProvider = ({ children }) => {
     return { imported: imported.length, skipped };
   }, [syncData]);
 
+  const importGoodreadsCsv = useCallback(async (content) => {
+    const { items: imported, skipped } = parseGoodreadsCsv(content);
+    const nextImports = mergeById(readGoodreadsImports(), imported);
+    localStorage.setItem(IMPORTED_GOODREADS_KEY, JSON.stringify(nextImports));
+    await syncData();
+    return { imported: imported.length, skipped };
+  }, [syncData]);
+
   const addManualItem = useCallback((details) => {
     const entry = createManualEntry(details);
     const manualItems = readManualEntries(localStorage.getItem('myqueue_manual'));
@@ -196,8 +205,8 @@ export const MediaProvider = ({ children }) => {
 
   const dataValue    = useMemo(() => ({ items }),           [items]);
   const actionsValue = useMemo(
-    () => ({ loading, syncMessage, syncData, importIMDbCsv, addManualItem }),
-    [loading, syncMessage, syncData, importIMDbCsv, addManualItem]
+    () => ({ loading, syncMessage, syncData, importIMDbCsv, importGoodreadsCsv, addManualItem }),
+    [loading, syncMessage, syncData, importIMDbCsv, importGoodreadsCsv, addManualItem]
   );
 
   return (

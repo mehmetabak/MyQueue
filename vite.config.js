@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa' // PWA EKLENTİSİ
@@ -20,14 +20,6 @@ const IMDB_HEADERS = {
   'Sec-Fetch-Mode': 'navigate',
   'Sec-Fetch-Site': 'same-origin',
   'Upgrade-Insecure-Requests': '1',
-};
-
-const GOODREADS_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-  'Accept': 'application/xml,text/xml,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.9',
-  'Accept-Encoding': 'gzip, deflate, br',
-  'Cache-Control': 'no-cache',
 };
 
 // Node ile redirect takip eden fetcher (retry + timeout destekli)
@@ -99,8 +91,8 @@ function nodeFetch(targetUrl, headers, redirectCount = 0, retryCount = 0) {
   });
 }
 
-// Vite Plugin: /api-imdb/* ve /api-goodreads/* isteklerini Node ile karşıla
-const proxyPlugin = (goodreadsApiKey) => ({
+// Vite Plugin: IMDb kaynak isteklerini Node ile karşıla
+const proxyPlugin = {
   name: 'node-proxy',
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
@@ -117,22 +109,6 @@ const proxyPlugin = (goodreadsApiKey) => ({
         ).toString();
         headers = IMDB_HEADERS;
         label = 'IMDb';
-      } else if (requestUrl.startsWith('/api-goodreads/') || /^\/api\/goodreads(?:\?|$)/.test(requestUrl)) {
-        targetUrl = getProxyTargetUrl(
-          req,
-          requestUrl.startsWith('/api-goodreads/') ? '/api-goodreads' : '/api/goodreads',
-          'https://www.goodreads.com'
-        );
-        targetUrl.searchParams.delete('key');
-        if (!goodreadsApiKey) {
-          res.writeHead(500, { 'Content-Type': 'text/plain' });
-          res.end('GOODREADS_API_KEY is not configured on the server.');
-          return;
-        }
-        targetUrl.searchParams.set('key', goodreadsApiKey);
-        targetUrl = targetUrl.toString();
-        headers = GOODREADS_HEADERS;
-        label = 'Goodreads';
       } else {
         return next();
       }
@@ -147,10 +123,7 @@ const proxyPlugin = (goodreadsApiKey) => ({
 
         res.writeHead(result.statusCode, {
           'Content-Type': result.contentType,
-          'Access-Control-Allow-Origin': '*',
-          ...(label === 'Goodreads'
-            ? { 'X-Proxy-Upstream-Status': String(result.statusCode) }
-            : {})
+          'Access-Control-Allow-Origin': '*'
         });
         res.end(result.body);
       } catch (err) {
@@ -160,43 +133,37 @@ const proxyPlugin = (goodreadsApiKey) => ({
       }
     });
   }
-});
+};
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
-  const goodreadsApiKey = env.GOODREADS_API_KEY || env.VITE_GR_KEY;
-
-  return {
-    plugins: [
-      react(),
-      tailwindcss(),
-      proxyPlugin(goodreadsApiKey),
-
-      VitePWA({
-        registerType: 'autoUpdate',
-        includeAssets: ['logo.png', 'logo_512.png'],
-        manifest: {
-          name: 'My Queue',
-          short_name: 'My Queue',
-          description: 'Kişisel Dizi, Film ve Kitap Takip Takvimi',
-          theme_color: '#1a1a1a',
-          background_color: '#1a1a1a',
-          display: 'standalone',
-          icons: [
-            {
-              src: '/logo.png',
-              sizes: '400x400',
-              type: 'image/png'
-            },
-            {
-              src: '/logo_512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any maskable'
-            }
-          ]
-        }
-      })
-    ]
-  };
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    proxyPlugin,
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['logo.png', 'logo_512.png'],
+      manifest: {
+        name: 'My Queue',
+        short_name: 'My Queue',
+        description: 'Kişisel Dizi, Film ve Kitap Takip Takvimi',
+        theme_color: '#1a1a1a',
+        background_color: '#1a1a1a',
+        display: 'standalone',
+        icons: [
+          {
+            src: '/logo.png',
+            sizes: '400x400',
+            type: 'image/png'
+          },
+          {
+            src: '/logo_512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable'
+          }
+        ]
+      }
+    })
+  ]
 });

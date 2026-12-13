@@ -4,15 +4,13 @@ export const fetchHtmlContent = async (originalUrl) => {
   try {
     const url = new URL(originalUrl);
     const imdb = ['imdb.com', 'www.imdb.com'].includes(url.hostname);
-    const goodreads = ['goodreads.com', 'www.goodreads.com'].includes(url.hostname);
-    if (url.protocol !== 'https:' || (!imdb && !goodreads)) {
-      throw new Error('Only HTTPS IMDb and Goodreads URLs are supported.');
+    if (url.protocol !== 'https:' || !imdb) {
+      throw new Error('Only HTTPS IMDb URLs are supported.');
     }
 
-    const source = imdb ? 'IMDb' : 'Goodreads';
-    const targetPath = imdb ? '/api/imdb' : '/api/goodreads';
+    const source = 'IMDb';
+    const targetPath = '/api/imdb';
     const query = new URLSearchParams(url.searchParams);
-    query.delete('key');
     query.set('sourcePath', url.pathname);
     const requestUrl = `${targetPath}?${query.toString()}`;
     const response = await fetch(requestUrl);
@@ -29,6 +27,6 @@ export const fetchHtmlContent = async (originalUrl) => {
     }
     return text;
   } catch (error) {
-    throw new Error(`IMDb/Goodreads sync failed: ${error.message}`);
+    throw new Error(`IMDb sync failed: ${error.message}`);
   }
 };

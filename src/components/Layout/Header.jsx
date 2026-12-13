@@ -13,26 +13,30 @@ const Header = ({
   language = 'tr',
   onLanguageChange = () => {}
 }) => {
-  const { loading, syncMessage, syncData, importIMDbCsv, addManualItem } = useMedia();
+  const { loading, syncMessage, syncData, importIMDbCsv, importGoodreadsCsv, addManualItem } = useMedia();
   const [isAdding, setIsAdding] = useState(false);
-  const [isImportingIMDb, setIsImportingIMDb] = useState(false);
+  const [isImportingCsv, setIsImportingCsv] = useState(false);
+  const [importSource, setImportSource] = useState('imdb');
   const [importMode, setImportMode] = useState('watchlist');
   const [importMessage, setImportMessage] = useState('');
   const [importError, setImportError] = useState('');
   const [formError, setFormError] = useState('');
   const dateLocale = language === 'en' ? enUS : tr;
 
-  const handleIMDbCsv = async (event) => {
+  const handleCsvUpload = async (event) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
     setImportError('');
     setImportMessage('');
     try {
-      const result = await importIMDbCsv(await file.text(), importMode);
+      const result = importSource === 'goodreads'
+        ? await importGoodreadsCsv(await file.text())
+        : await importIMDbCsv(await file.text(), importMode);
+      const sourceName = importSource === 'goodreads' ? 'Goodreads books' : 'IMDb titles';
       setImportMessage(language === 'en'
-        ? `Imported ${result.imported} IMDb titles${result.skipped ? `; skipped ${result.skipped} unsupported rows` : ''}.`
-        : `${result.imported} IMDb içeriği içe aktarıldı${result.skipped ? `; ${result.skipped} desteklenmeyen satır atlandı` : ''}.`);
+        ? `Imported ${result.imported} ${sourceName}${result.skipped ? `; skipped ${result.skipped} unsupported rows` : ''}.`
+        : `${result.imported} ${importSource === 'goodreads' ? 'Goodreads kitabı' : 'IMDb içeriği'} içe aktarıldı${result.skipped ? `; ${result.skipped} desteklenmeyen satır atlandı` : ''}.`);
     } catch (error) {
       setImportError(error.message);
     } finally {
@@ -42,8 +46,8 @@ const Header = ({
 
   const syncMessageText = syncMessage?.key === 'missingSources'
     ? (language === 'en'
-      ? 'Import an IMDb CSV or configure a supported source.'
-      : 'IMDb CSV içe aktarın veya desteklenen bir kaynak yapılandırın.')
+      ? 'Import an IMDb or Goodreads CSV, or configure an IMDb source.'
+      : 'IMDb veya Goodreads CSV içe aktarın ya da bir IMDb kaynağı yapılandırın.')
     : syncMessage?.key === 'sourceFailures'
       ? (language === 'en'
         ? `Some sources failed (${syncMessage.sources}); saved items were retained. Calendar has ${syncMessage.count} items.`
@@ -54,8 +58,8 @@ const Header = ({
           : `Eşitleme başarısız; kayıtlar korundu. ${syncMessage.detail}`)
         : syncMessage?.key === 'syncEmpty'
           ? (language === 'en'
-            ? 'Sources responded, but no items were found. Check your lists or import an IMDb CSV.'
-            : 'Kaynaklar yanıt verdi ancak içerik bulunamadı. Listelerinizi kontrol edin veya IMDb CSV içe aktarın.')
+            ? 'No items were found. Check your IMDb sources or import a CSV.'
+            : 'İçerik bulunamadı. IMDb kaynaklarını kontrol edin veya CSV içe aktarın.')
           : syncMessage?.key === 'syncComplete'
             ? (language === 'en'
               ? `Sync complete: ${syncMessage.count} calendar items.`
@@ -64,16 +68,10 @@ const Header = ({
 
   const sourceNames = language === 'en'
     ? {
-        watched_books: 'Goodreads read',
-        books_reading: 'Goodreads reading',
-        planned_books: 'Goodreads to-read',
         planned_movies: 'IMDb watchlist',
         watched_history: 'IMDb history'
       }
     : {
-        watched_books: 'Goodreads okunan',
-        books_reading: 'Goodreads okunuyor',
-        planned_books: 'Goodreads okunacak',
         planned_movies: 'IMDb izleme listesi',
         watched_history: 'IMDb geçmişi'
       };
@@ -136,13 +134,13 @@ const Header = ({
           onClick={() => {
             setImportMessage('');
             setImportError('');
-            setIsImportingIMDb(true);
+            setIsImportingCsv(true);
           }}
-          aria-label="IMDb CSV içe aktar"
+          aria-label="CSV içe aktar"
           className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text-main hover:border-accent"
         >
           <Upload size={16} />
-          <span className="hidden sm:inline">IMDb CSV</span>
+          <span className="hidden sm:inline">CSV içe aktar</span>
         </button>
         {showCalendarNavigation && (
           <div className="flex items-center bg-surface rounded-lg border border-border p-1">
@@ -228,47 +226,70 @@ const Header = ({
           </form>
         </div>
       )}
-      {isImportingIMDb && (
+      {isImportingCsv && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="imdb-import-title"
+            aria-labelledby="csv-import-title"
             className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h2 id="imdb-import-title" className="font-semibold text-text-main">
-                IMDb CSV içe aktar
+              <h2 id="csv-import-title" className="font-semibold text-text-main">
+                CSV içe aktar
               </h2>
-              <button type="button" onClick={() => setIsImportingIMDb(false)} aria-label="Kapat">
+              <button type="button" onClick={() => setIsImportingCsv(false)} aria-label="Kapat">
                 <X size={18} />
               </button>
             </div>
-            <p className="text-xs text-text-muted">
-              IMDb’den indirdiğiniz CSV dosyasını seçin. Derecelendirme dışa aktarımındaki “Date Rated” izleme tarihi değildir ve takvim tarihi olarak kullanılmaz.
-            </p>
             <label className="block space-y-1 text-xs text-text-muted">
-              IMDb dışa aktarım türü
+              Kaynak
               <select
-                value={importMode}
-                onChange={(event) => setImportMode(event.target.value)}
+                value={importSource}
+                onChange={(event) => {
+                  setImportSource(event.target.value);
+                  setImportMessage('');
+                  setImportError('');
+                }}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-main"
               >
-                <option value="watchlist">Watchlist (planlanacak)</option>
-                <option value="ratings">Ratings (izlendi; tarih bilinmiyor)</option>
+                <option value="imdb">IMDb</option>
+                <option value="goodreads">Goodreads</option>
               </select>
             </label>
+            {importSource === 'imdb' ? (
+              <>
+                <p className="text-xs text-text-muted">
+                  IMDb’den indirdiğiniz CSV dosyasını seçin. “Date Rated” izleme tarihi sayılmaz.
+                </p>
+                <label className="block space-y-1 text-xs text-text-muted">
+                  IMDb dışa aktarım türü
+                  <select
+                    value={importMode}
+                    onChange={(event) => setImportMode(event.target.value)}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-main"
+                  >
+                    <option value="watchlist">Watchlist (planlanacak)</option>
+                    <option value="ratings">Ratings (izlendi; tarih bilinmiyor)</option>
+                  </select>
+                </label>
+              </>
+            ) : (
+              <p className="text-xs text-text-muted">
+                Goodreads’te My Books → Import and Export → Export Library yoluyla indirdiğiniz kitaplık CSV’sini seçin. “read”, “currently-reading” ve “to-read” rafları içe aktarılır.
+              </p>
+            )}
             <input
               type="file"
               accept=".csv,text/csv"
-              onChange={handleIMDbCsv}
+              onChange={handleCsvUpload}
               className="w-full text-xs text-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-background file:px-3 file:py-2 file:text-text-main"
             />
             {importMessage && <p role="status" className="text-xs text-green-400">{importMessage}</p>}
             {importError && <p role="alert" className="text-xs text-red-400">{importError}</p>}
             <button
               type="button"
-              onClick={() => setIsImportingIMDb(false)}
+              onClick={() => setIsImportingCsv(false)}
               className="w-full rounded-lg border border-border px-3 py-2 text-sm text-text-main"
             >
               Kapat
