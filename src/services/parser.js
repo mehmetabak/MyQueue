@@ -1,5 +1,4 @@
 // src/services/parser.js
-import { format } from 'date-fns';
 import { fetchSeriesDetails, fetchMovieDetails } from './tmdb.js';
 
 // ─── ID Stratejisi ────────────────────────────────────────────────────────────
@@ -7,7 +6,7 @@ import { fetchSeriesDetails, fetchMovieDetails } from './tmdb.js';
 //
 //  Film/Dizi (IMDb)  → titleNode.id  (tt1234567)
 //  Bölüm             → tt1234567_S01E02
-//  Kitap (Goodreads) → slug(title)
+//  Kitap → slug(title)
 //  Fallback          → slug(title)   (generateUniqueId ARTIK YOK)
 
 const slugify = (str = '') =>
@@ -70,61 +69,12 @@ const extractJsonLdListEdges = (scripts) => {
 };
 
 // ─── Yardımcılar ──────────────────────────────────────────────────────────────
-export const parseManualData = async (content, sourceType, formatType) => {
+export const parseManualData = async (content, sourceType) => {
   if (!content) return [];
   const items = [];
   const parser = new DOMParser();
 
   console.log(`🔧 [${sourceType}] Parser Çalışıyor...`);
-
-  // ── GOODREADS RSS ─────────────────────────────────────────────────────────
-  if (formatType === 'rss') {
-    const xmlDoc = parser.parseFromString(content, 'text/xml');
-    const channel = xmlDoc.querySelector('rss > channel');
-    const entries = Array.from(xmlDoc.querySelectorAll('rss > channel > item'));
-    if (xmlDoc.querySelector('parsererror') || !channel) {
-      throw new Error('Goodreads returned an invalid RSS feed.');
-    }
-    if (entries.some((node) => !node.querySelector('title')?.textContent?.trim())) {
-      throw new Error('Goodreads RSS contains a book without a title.');
-    }
-
-    entries.forEach(node => {
-      const title = node.querySelector('title')?.textContent;
-      const poster = node.querySelector('book_image_url')?.textContent;
-      const userReadAt = node.querySelector('user_read_at')?.textContent;
-
-      let finalDate = null;
-      let status = 'planned';
-
-      if (sourceType === 'books_reading') {
-        status = 'reading';
-        finalDate = format(new Date(), 'yyyy-MM-dd');
-      } else if (sourceType === 'watched_books') {
-        status = 'watched';
-        // Goodreads user_read_at is an actual completion date; publication date is not.
-        if (userReadAt && userReadAt.length > 5) {
-          finalDate = new Date(userReadAt).toISOString().split('T')[0];
-        }
-      }
-
-      if (title) {
-        items.push({
-          id: `book_${slugify(title)}`, // Stabil: title değişmediği sürece aynı
-          title,
-          date: finalDate,
-          type: 'book',
-          status,
-          poster,
-          dateUnknown: status === 'watched' && !finalDate,
-          source: 'goodreads'
-        });
-      }
-    });
-
-    console.log(`📚 Goodreads RSS: ${items.length} kitap bulundu.`);
-    return items;
-  }
 
   // ── IMDb HTML ─────────────────────────────────────────────────────────────
   const doc = parser.parseFromString(content, 'text/html');

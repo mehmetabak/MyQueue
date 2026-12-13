@@ -3,10 +3,6 @@
     {
       "source": "/api-imdb/(.*)",
       "destination": "/api/imdb?sourcePath=/$1"
-    },
-    {
-      "source": "/api-goodreads/(.*)",
-      "destination": "/api/goodreads?sourcePath=/$1"
     }
   ]
 }

@@ -3,13 +3,16 @@ const ENGLISH = {
   Liste: 'List',
   İstatistik: 'Statistics',
   'Manuel ekle': 'Add manually',
-  'IMDb CSV': 'IMDb CSV',
+  'CSV içe aktar': 'Import CSV',
   'IMDb CSV içe aktar': 'Import IMDb CSV',
+  Kaynak: 'Source',
+  'Goodreads’te My Books → Import and Export → Export Library yoluyla indirdiğiniz kitaplık CSV’sini seçin. “read”, “currently-reading” ve “to-read” rafları içe aktarılır.':
+    'Select the library CSV exported from Goodreads via My Books → Import and Export → Export Library. The read, currently-reading, and to-read shelves are imported.',
   'IMDb dışa aktarım türü': 'IMDb export type',
   'Watchlist (planlanacak)': 'Watchlist (to plan)',
   'Ratings (izlendi; tarih bilinmiyor)': 'Ratings (watched; date unknown)',
-  'IMDb’den indirdiğiniz CSV dosyasını seçin. Derecelendirme dışa aktarımındaki “Date Rated” izleme tarihi değildir ve takvim tarihi olarak kullanılmaz.':
-    'Select a CSV downloaded from IMDb. “Date Rated” in a ratings export is not a viewing date and is not used as a calendar date.',
+  'IMDb’den indirdiğiniz CSV dosyasını seçin. “Date Rated” izleme tarihi sayılmaz.':
+    'Select a CSV downloaded from IMDb. “Date Rated” is not a viewing date.',
   'Verileri Şimdi Çek': 'Sync data now',
   'Manuel içerik ekle': 'Add a manual item',
   Kapat: 'Close',
