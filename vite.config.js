@@ -7,6 +7,7 @@ import https from 'node:https'
 import http from 'node:http'
 import { URL } from 'node:url'
 import zlib from 'node:zlib'
+import { getProxyTargetUrl } from './api/proxyTarget.js'
 
 const IMDB_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -37,7 +38,7 @@ function nodeFetch(targetUrl, headers, redirectCount = 0, retryCount = 0) {
     const parsed = new URL(targetUrl);
     const lib = parsed.protocol === 'https:' ? https : http;
 
-    console.log(`  [proxy-plugin] → ${targetUrl}`);
+    console.log(`  [proxy-plugin] → ${parsed.origin}${parsed.pathname}`);
 
     const req = lib.request({
       hostname: parsed.hostname,
@@ -54,7 +55,8 @@ function nodeFetch(targetUrl, headers, redirectCount = 0, retryCount = 0) {
       // Redirect takibi
       if ([301, 302, 303, 307, 308].includes(statusCode) && resHeaders.location) {
         const nextUrl = new URL(resHeaders.location, targetUrl).toString();
-        console.log(`  [proxy-plugin] ↪ Redirect → ${nextUrl}`);
+        const nextParsedUrl = new URL(nextUrl);
+        console.log(`  [proxy-plugin] ↪ Redirect → ${nextParsedUrl.origin}${nextParsedUrl.pathname}`);
         res.resume();
         return resolve(nodeFetch(nextUrl, headers, redirectCount + 1, retryCount));
       }
@@ -106,19 +108,29 @@ const proxyPlugin = {
       let headers = null;
       let label = '';
 
-      if (req.url?.startsWith('/api-imdb/')) {
-        targetUrl = `https://www.imdb.com${req.url.replace('/api-imdb', '')}`;
+      const requestUrl = req.url || '';
+      if (requestUrl.startsWith('/api-imdb/') || /^\/api\/imdb(?:\?|$)/.test(requestUrl)) {
+        targetUrl = getProxyTargetUrl(
+          req,
+          requestUrl.startsWith('/api-imdb/') ? '/api-imdb' : '/api/imdb',
+          'https://www.imdb.com'
+        ).toString();
         headers = IMDB_HEADERS;
         label = 'IMDb';
-      } else if (req.url?.startsWith('/api-goodreads/')) {
-        targetUrl = `https://www.goodreads.com${req.url.replace('/api-goodreads', '')}`;
+      } else if (requestUrl.startsWith('/api-goodreads/') || /^\/api\/goodreads(?:\?|$)/.test(requestUrl)) {
+        targetUrl = getProxyTargetUrl(
+          req,
+          requestUrl.startsWith('/api-goodreads/') ? '/api-goodreads' : '/api/goodreads',
+          'https://www.goodreads.com'
+        ).toString();
         headers = GOODREADS_HEADERS;
         label = 'Goodreads';
       } else {
         return next();
       }
 
-      console.log(`\n[proxy-plugin] 📡 ${label} → ${targetUrl}`);
+      const parsedTarget = new URL(targetUrl);
+      console.log(`\n[proxy-plugin] 📡 ${label} → ${parsedTarget.origin}${parsedTarget.pathname}`);
 
       try {
         const result = await nodeFetch(targetUrl, headers);
