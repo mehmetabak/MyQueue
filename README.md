@@ -18,7 +18,7 @@
 
 - **Unified Calendar Dashboard:** Visually track your media consumption. See what you watched or read on specific days, and plan future content on a sleek calendar grid.
 - **IMDb & Goodreads Sync:**
-  - Imports IMDb Watchlist and Ratings CSV exports. Public IMDb page syncing remains best-effort because IMDb can change or block its page markup.
+  - Imports IMDb Watchlist and Ratings CSV exports. Public IMDb page syncing supports IMDb page data and JSON-LD where available, but remains best-effort because IMDb can change or block its markup.
   - Syncs your "read", "currently reading", and "to-read" shelves from Goodreads via RSS.
 - **Smart Parsing & Metadata:** Automatically extracts posters, episode numbers, season details, and release dates directly from the sources.
 - **Progressive Web App (PWA):** Install My Queue on your mobile device or desktop for a fast, native-like, full-screen experience.
