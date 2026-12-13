@@ -163,3 +163,56 @@ test('finds title records in embedded application/json payloads', async () => {
     else globalThis.DOMParser = originalDOMParser;
   }
 });
+
+test('reads IMDb title links from a list page when embedded data is absent', async () => {
+  const rows = [
+    { href: '/title/tt0133093/', text: '1. The Matrix (1999)' },
+    { href: '/title/tt0133093/', text: 'The Matrix' },
+    { href: '/title/tt0068646/', text: 'The Godfather (1972)' }
+  ];
+  const links = rows.map(({ href, text }) => ({
+    getAttribute: (name) => name === 'href' ? href : null,
+    closest: () => ({
+      textContent: text,
+      querySelector: () => null
+    }),
+    textContent: text,
+    parentElement: null
+  }));
+  const originalDOMParser = globalThis.DOMParser;
+  globalThis.DOMParser = class {
+    parseFromString() {
+      return {
+        querySelector: () => null,
+        querySelectorAll: (selector) => selector.includes('main a[href')
+          ? links
+          : []
+      };
+    }
+  };
+
+  try {
+    const items = await parseManualData('<html></html>', 'planned_movies');
+    const watched = await parseManualData('<html></html>', 'watched_history');
+    assert.deepEqual(items.map(({ id, title, type, status }) => ({
+      id, title, type, status
+    })), [{
+      id: 'tt0133093',
+      title: 'The Matrix',
+      type: 'movie',
+      status: 'planned'
+    }, {
+      id: 'tt0068646',
+      title: 'The Godfather',
+      type: 'movie',
+      status: 'planned'
+    }]);
+    assert.deepEqual(watched.map(({ status, dateUnknown }) => ({ status, dateUnknown })), [
+      { status: 'watched', dateUnknown: true },
+      { status: 'watched', dateUnknown: true }
+    ]);
+  } finally {
+    if (originalDOMParser === undefined) delete globalThis.DOMParser;
+    else globalThis.DOMParser = originalDOMParser;
+  }
+});
