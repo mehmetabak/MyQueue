@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import imdbHandler from '../api/imdb.js';
-import goodreadsHandler from '../api/goodreads.js';
+import proxyHandler from '../api/[...path].js';
 
 const invoke = async (handler, url) => {
   let status;
@@ -39,15 +38,32 @@ const invoke = async (handler, url) => {
 };
 
 test('Goodreads proxy preserves the source path and query after a Vercel rewrite', async () => {
-  await invoke(goodreadsHandler, {
+  await invoke(proxyHandler, {
     requestUrl: '/api/goodreads/review/list_rss/123?key=test-key&shelf=read',
     expectedTarget: 'https://www.goodreads.com/review/list_rss/123?key=test-key&shelf=read'
   });
 });
 
 test('IMDb proxy preserves the source path and query after a Vercel rewrite', async () => {
-  await invoke(imdbHandler, {
+  await invoke(proxyHandler, {
     requestUrl: '/api/imdb/user/ur123/watchlist?sort=created',
     expectedTarget: 'https://www.imdb.com/user/ur123/watchlist?sort=created'
   });
+});
+
+test('catch-all proxy rejects unrelated API routes', async () => {
+  let status;
+  let body;
+  proxyHandler(
+    { url: '/api/unknown/path' },
+    {
+      status: (value) => {
+        status = value;
+        return { send: (valueBody) => { body = valueBody; } };
+      }
+    }
+  );
+
+  assert.equal(status, 404);
+  assert.equal(body, 'API route not found.');
 });
