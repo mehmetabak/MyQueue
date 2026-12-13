@@ -337,6 +337,100 @@ export const parseManualData = async (content, sourceType) => {
     items.push(...results.flat());
   }
 
+  if (items.length === 0) {
+    const scopedTitleLinks = Array.from(doc.querySelectorAll(
+      'main a[href*="/title/tt"], #main a[href*="/title/tt"], ' +
+      '.ipc-metadata-list a[href*="/title/tt"], .lister-list a[href*="/title/tt"]'
+    ));
+    const titleLinks = scopedTitleLinks.length > 0
+      ? scopedTitleLinks
+      : Array.from(doc.querySelectorAll('a[href*="/title/tt"]'));
+    const seenIds = new Set();
+    const results = await Promise.all(titleLinks.map(async (link) => {
+      const local = [];
+      const href = link.getAttribute('href') || '';
+      const imdbId = getImdbId({ url: href });
+      if (!imdbId || seenIds.has(imdbId)) return local;
+
+      const row = link.closest(
+        '.ipc-metadata-list-summary-item, .lister-item, li, article, tr, [data-testid*="title"]'
+      ) || link.parentElement;
+      const sectionHeading = link.closest('section')?.querySelector('h2, h3')?.textContent || '';
+      if (/\b(more like this|related titles|recommended|you may also like)\b/i.test(sectionHeading)) {
+        return local;
+      }
+      const title = (
+        row?.querySelector('.ipc-title__text')?.textContent ||
+        link.getAttribute('aria-label') ||
+        link.getAttribute('title') ||
+        link.textContent ||
+        ''
+      )
+        .replace(/^\d+\.\s+/, '')
+        .replace(/\s*\((?:19|20)\d{2}\)\s*$/, '')
+        .trim();
+      if (!title) return local;
+      seenIds.add(imdbId);
+
+      const rowText = row?.textContent || '';
+      const isSeries = /\bTV\s+(?:Mini\s+)?Series\b|\bTV Episode\b/i.test(rowText);
+      const poster = row?.querySelector('img')?.getAttribute('src') ||
+        row?.querySelector('img')?.getAttribute('data-src');
+      const year = Number(rowText.match(/\b((?:19|20)\d{2})\b/)?.[1]) || null;
+
+      if (isSeries) {
+        const seriesData = await fetchSeriesDetails(title).catch(() => null);
+        if (seriesData?.episodes?.length > 0) {
+          seriesData.episodes.forEach((episode) => {
+            local.push({
+              id: episodeId(imdbId, episode.season, episode.episodeNumber),
+              title: `${title} - S${String(episode.season).padStart(2, '0')}E${String(episode.episodeNumber).padStart(2, '0')}: ${episode.name}`,
+              originalTitle: title,
+              date: null,
+              dateUnknown: isWatched,
+              type: 'series',
+              status: isWatched ? 'watched' : 'planned',
+              poster: seriesData.poster || poster,
+              year,
+              episode: episode.episodeNumber,
+              season: episode.season,
+              airDate: episode.airDate,
+              source: 'imdb'
+            });
+          });
+        } else {
+          local.push({
+            id: imdbId,
+            title,
+            date: null,
+            dateUnknown: isWatched,
+            type: 'series',
+            status: isWatched ? 'watched' : 'planned',
+            poster,
+            year,
+            source: 'imdb'
+          });
+        }
+      } else {
+        const movieDetails = await fetchMovieDetails(title).catch(() => null);
+        local.push({
+          id: imdbId,
+          title,
+          date: null,
+          dateUnknown: isWatched,
+          type: 'movie',
+          status: isWatched ? 'watched' : 'planned',
+          poster: movieDetails?.poster || poster,
+          year,
+          airDate: movieDetails?.releaseDate || null,
+          source: 'imdb'
+        });
+      }
+      return local;
+    }));
+    items.push(...results.flat());
+  }
+
   // ✅ YÖNTEM 3: Eski HTML
   if (items.length === 0) {
     const legacyNodes = doc.querySelectorAll('.lister-item');
