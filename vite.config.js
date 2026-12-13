@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa' // PWA EKLENTİSİ
@@ -100,7 +100,7 @@ function nodeFetch(targetUrl, headers, redirectCount = 0, retryCount = 0) {
 }
 
 // Vite Plugin: /api-imdb/* ve /api-goodreads/* isteklerini Node ile karşıla
-const proxyPlugin = {
+const proxyPlugin = (goodreadsApiKey) => ({
   name: 'node-proxy',
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
@@ -122,7 +122,15 @@ const proxyPlugin = {
           req,
           requestUrl.startsWith('/api-goodreads/') ? '/api-goodreads' : '/api/goodreads',
           'https://www.goodreads.com'
-        ).toString();
+        );
+        targetUrl.searchParams.delete('key');
+        if (!goodreadsApiKey) {
+          res.writeHead(500, { 'Content-Type': 'text/plain' });
+          res.end('GOODREADS_API_KEY is not configured on the server.');
+          return;
+        }
+        targetUrl.searchParams.set('key', goodreadsApiKey);
+        targetUrl = targetUrl.toString();
         headers = GOODREADS_HEADERS;
         label = 'Goodreads';
       } else {
@@ -140,6 +148,9 @@ const proxyPlugin = {
         res.writeHead(result.statusCode, {
           'Content-Type': result.contentType,
           'Access-Control-Allow-Origin': '*',
+          ...(label === 'Goodreads'
+            ? { 'X-Proxy-Upstream-Status': String(result.statusCode) }
+            : {})
         });
         res.end(result.body);
       } catch (err) {
@@ -149,39 +160,43 @@ const proxyPlugin = {
       }
     });
   }
-};
+});
 
-export default defineConfig({
-  plugins: [
-    react(), 
-    tailwindcss(), 
-    proxyPlugin,
-    
-    // PWA AYARLARI
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['logo.png', 'logo_512.png'], // Public klasöründeki dosyaların
-      manifest: {
-        name: 'My Queue',
-        short_name: 'My Queue',
-        description: 'Kişisel Dizi, Film ve Kitap Takip Takvimi',
-        theme_color: '#1a1a1a', // Tema rengini arayüzüne göre güncelleyebilirsin
-        background_color: '#1a1a1a',
-        display: 'standalone',
-        icons: [
-          {
-            src: '/logo.png',
-            sizes: '400x400',
-            type: 'image/png'
-          },
-          {
-            src: '/logo_512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable' // Android maskable desteği
-          }
-        ]
-      }
-    })
-  ],
-})
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const goodreadsApiKey = env.GOODREADS_API_KEY || env.VITE_GR_KEY;
+
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      proxyPlugin(goodreadsApiKey),
+
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['logo.png', 'logo_512.png'],
+        manifest: {
+          name: 'My Queue',
+          short_name: 'My Queue',
+          description: 'Kişisel Dizi, Film ve Kitap Takip Takvimi',
+          theme_color: '#1a1a1a',
+          background_color: '#1a1a1a',
+          display: 'standalone',
+          icons: [
+            {
+              src: '/logo.png',
+              sizes: '400x400',
+              type: 'image/png'
+            },
+            {
+              src: '/logo_512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        }
+      })
+    ]
+  };
+});
