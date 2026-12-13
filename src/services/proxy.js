@@ -22,7 +22,10 @@ export const fetchHtmlContent = async (originalUrl) => {
     }
 
     const text = await response.text();
-    if (text.length < 100 || /captcha|robot check|unusual traffic|access denied/i.test(text)) {
+    if (/javascript is disabled|not a robot|enable javascript|captcha|robot check|unusual traffic|access denied/i.test(text)) {
+      throw new Error('IMDb requires JavaScript bot verification. Server-side sync cannot complete this request; export the list as CSV and import it in My Queue.');
+    }
+    if (text.length < 100) {
       throw new Error(`${source} blocked the request or returned an incomplete page. Use an IMDb CSV export if this is IMDb.`);
     }
     return text;

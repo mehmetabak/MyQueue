@@ -123,6 +123,9 @@ export const MediaProvider = ({ children }) => {
       const failures = sourceResults
         .filter((result) => result.status === 'failed')
         .map((result) => result.type);
+      const sourceErrors = sourceResults
+        .filter((result) => result.status === 'failed')
+        .map(({ type, error }) => ({ type, error }));
       const remoteItems = sourceResults.flatMap((result) =>
         result.items.map((item) => ({
           ...item,
@@ -160,6 +163,7 @@ export const MediaProvider = ({ children }) => {
             : 'syncComplete',
         count: nextItems.length,
         sources: failures.join(', '),
+        sourceErrors,
         sourceResults: sourceResults.map(({ type, status, count }) => ({ type, status, count })),
         syncedAt: new Date().toISOString()
       });

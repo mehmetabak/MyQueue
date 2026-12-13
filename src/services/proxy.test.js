@@ -44,3 +44,21 @@ test('source sync reports missing IMDb API routes clearly', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('IMDb JavaScript bot checks are reported as an unsupported automatic sync', async () => {
+  const originalFetch = globalThis.fetch;
+  const challenge = 'JavaScript is disabled. In order to continue, we need to verify that you are not a robot.';
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () => `<html>${challenge.padEnd(120, ' ')}</html>`
+  });
+
+  try {
+    await assert.rejects(
+      fetchHtmlContent('https://www.imdb.com/list/ls123'),
+      /IMDb requires JavaScript bot verification.*export the list as CSV/
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
