@@ -15,6 +15,76 @@ const slugify = (str = '') =>
 const episodeId = (imdbId, season, ep) =>
   `${imdbId}_S${String(season).padStart(2,'0')}E${String(ep).padStart(2,'0')}`;
 
+const textValue = (value) => typeof value === 'string' ? value : value?.text;
+
+const getTitleText = (node) =>
+  textValue(node?.titleText) ||
+  textValue(node?.originalTitleText) ||
+  textValue(node?.primaryTitle) ||
+  textValue(node?.title) ||
+  textValue(node?.name);
+
+const getImdbId = (node) => {
+  const value = node?.id || node?.url || node?.['@id'];
+  return typeof value === 'string'
+    ? value.match(/\b(tt\d+)\b/)?.[1]
+    : undefined;
+};
+
+const normalizeImdbEdge = (entry) => {
+  const node = entry?.listItem || entry?.node || entry?.item || entry;
+  const nestedTitle = node?.title && typeof node.title === 'object' ? node.title : node;
+  const title = getTitleText(nestedTitle) || (typeof node?.title === 'string' ? node.title : '');
+  const imdbId = getImdbId(nestedTitle) || getImdbId(node) || getImdbId(entry);
+  if (!title.trim() || !imdbId) return null;
+
+  const rawType = nestedTitle?.titleType?.id ||
+    nestedTitle?.titleType ||
+    node?.titleType?.id ||
+    node?.titleType ||
+    '';
+  const image = nestedTitle?.primaryImage || nestedTitle?.image || node?.primaryImage || node?.image;
+  const yearValue = nestedTitle?.releaseYear?.year ??
+    (typeof nestedTitle?.releaseYear === 'number' || typeof nestedTitle?.releaseYear === 'string'
+      ? nestedTitle.releaseYear
+      : nestedTitle?.year) ??
+    node?.releaseYear?.year ??
+    node?.year;
+
+  return {
+    listItem: {
+      id: imdbId,
+      titleText: { text: title.trim() },
+      originalTitleText: { text: title.trim() },
+      titleType: { id: typeof rawType === 'string' ? rawType : '' },
+      primaryImage: { url: typeof image === 'string' ? image : image?.url },
+      releaseYear: { year: Number(String(yearValue ?? '').slice(0, 4)) || null }
+    }
+  };
+};
+
+const extractNestedImdbEdges = (value) => {
+  const edges = [];
+  const seen = new Set();
+  const visit = (candidate) => {
+    if (Array.isArray(candidate)) {
+      candidate.forEach(visit);
+      return;
+    }
+    if (!candidate || typeof candidate !== 'object') return;
+
+    const edge = normalizeImdbEdge(candidate);
+    if (edge && !seen.has(edge.listItem.id)) {
+      seen.add(edge.listItem.id);
+      edges.push(edge);
+    }
+    Object.values(candidate).forEach(visit);
+  };
+
+  visit(value);
+  return edges;
+};
+
 const extractJsonLdListEdges = (scripts) => {
   const edges = [];
 
@@ -29,9 +99,9 @@ const extractJsonLdListEdges = (scripts) => {
     if (types.some((type) => type.toLowerCase() === 'itemlist')) {
       for (const entry of [value.itemListElement].flat().filter(Boolean)) {
         const item = entry?.item || entry;
-        const title = item?.name || item?.title;
+        const title = getTitleText(item);
         const url = item?.url || item?.['@id'] || entry?.url;
-        const imdbId = url?.match(/\/title\/(tt\d+)/)?.[1] || url?.match(/\b(tt\d+)\b/)?.[1];
+        const imdbId = getImdbId(item) || getImdbId({ url });
         if (!title || !imdbId) continue;
 
         const itemTypes = [item['@type']].flat().filter((type) => typeof type === 'string');
@@ -82,10 +152,18 @@ export const parseManualData = async (content, sourceType) => {
 
   // ✅ YÖNTEM 1: __NEXT_DATA__ JSON
   const nextDataScript = doc.querySelector('script#__NEXT_DATA__');
+  const embeddedJsonScripts = Array.from(doc.querySelectorAll('script[type="application/json"]'));
+  const embeddedJson = embeddedJsonScripts.flatMap((script) => {
+    try {
+      return [JSON.parse(script.textContent)];
+    } catch {
+      return [];
+    }
+  });
   const jsonLdEdges = extractJsonLdListEdges(
     Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))
   );
-  if (nextDataScript || jsonLdEdges.length > 0) {
+  if (nextDataScript || embeddedJson.length > 0 || jsonLdEdges.length > 0) {
     try {
       const json = nextDataScript ? JSON.parse(nextDataScript.textContent) : {};
 
@@ -100,23 +178,35 @@ export const parseManualData = async (content, sourceType) => {
         json?.props?.pageProps?.list?.items?.edges ||
         json?.props?.pageProps?.mainColumnData?.titleListItemSearch?.edges || [];
 
-      const edges = watchlistEdges.length > 0
+      const explicitEdges = watchlistEdges.length > 0
         ? watchlistEdges
         : listEdges.length > 0
           ? listEdges
           : jsonLdEdges;
+      let edges = explicitEdges
+        .map(normalizeImdbEdge)
+        .filter(Boolean);
+      if (edges.length === 0) {
+        edges = extractNestedImdbEdges([json, ...embeddedJson]);
+      }
 
       if (edges.length > 0) {
         const results = await Promise.all(edges.map(async (edge) => {
           const local = [];
           const node = edge?.listItem || edge?.node || edge;
-          const titleNode = node?.title || node;
-
-          const title = titleNode?.titleText?.text || titleNode?.originalTitleText?.text;
+          const titleNode = node?.title && typeof node.title === 'object' ? node.title : node;
+          const title = getTitleText(titleNode) ||
+            (typeof node?.title === 'string' ? node.title : '');
           const poster = titleNode?.primaryImage?.url;
-          const titleType = (titleNode?.titleType?.id || '').toLowerCase();
-          const releaseYear = titleNode?.releaseYear?.year;
-          const imdbId = titleNode?.id || `imdb_${slugify(title)}`; // tt... veya slug fallback
+          const titleType = (titleNode?.titleType?.id || titleNode?.titleType || '')
+            .toLowerCase()
+            .replace(/[\s_-]+/g, '');
+          const releaseYearValue = titleNode?.releaseYear?.year ??
+            (typeof titleNode?.releaseYear === 'number' || typeof titleNode?.releaseYear === 'string'
+              ? titleNode.releaseYear
+              : titleNode?.year);
+          const releaseYear = Number(String(releaseYearValue ?? '').slice(0, 4)) || null;
+          const imdbId = getImdbId(titleNode) || getImdbId(node) || `imdb_${slugify(title)}`;
 
           if (!title) return local;
 
