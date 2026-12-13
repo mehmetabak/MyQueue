@@ -12,11 +12,15 @@ export const fetchHtmlContent = async (originalUrl) => {
     const source = imdb ? 'IMDb' : 'Goodreads';
     const targetPath = imdb ? '/api/imdb' : '/api/goodreads';
     const query = new URLSearchParams(url.searchParams);
+    query.delete('key');
     query.set('sourcePath', url.pathname);
     const requestUrl = `${targetPath}?${query.toString()}`;
     const response = await fetch(requestUrl);
     if (!response.ok) {
-      throw new Error(`${source} returned HTTP ${response.status}.`);
+      const upstreamStatus = response.headers.get('x-proxy-upstream-status');
+      throw new Error(upstreamStatus
+        ? `${source} upstream returned HTTP ${upstreamStatus}.`
+        : `${source} API returned HTTP ${response.status}.`);
     }
 
     const text = await response.text();

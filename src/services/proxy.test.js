@@ -9,7 +9,7 @@ const verifyRequest = async (originalUrl, expectedPath, expectedSource) => {
     const request = new URL(requestUrl, 'https://app.example');
     assert.equal(request.pathname, expectedPath);
     assert.equal(request.searchParams.get('sourcePath'), new URL(originalUrl).pathname);
-    assert.equal(request.searchParams.get('key'), new URL(originalUrl).searchParams.get('key'));
+    assert.equal(request.searchParams.has('key'), false);
     assert.equal(request.searchParams.get(expectedSource[0]), expectedSource[1]);
     return {
       ok: true,
@@ -38,4 +38,23 @@ test('IMDb sync calls the exact API function path and preserves query parameters
     '/api/imdb',
     ['sort', 'created']
   );
+});
+
+test('source sync identifies an upstream 404 separately from a missing API route', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 404,
+    headers: { get: () => '404' },
+    text: async () => ''
+  });
+
+  try {
+    await assert.rejects(
+      fetchHtmlContent('https://www.goodreads.com/review/list_rss/123?shelf=read'),
+      /Goodreads upstream returned HTTP 404/
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

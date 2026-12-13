@@ -44,10 +44,11 @@ If you want to run this project locally:
 1. Clone the repository.
 2. To enable Goodreads RSS and best-effort public IMDb page sync, create a `.env` file in the root directory and add the relevant values:
    ```env
-   VITE_GR_KEY=your_goodreads_api_key
+   GOODREADS_API_KEY=your_goodreads_api_key
    VITE_GR_ID=your_goodreads_user_id
    VITE_TMDB_API_KEY=***_your_key
    ```
+   Set `GOODREADS_API_KEY` as a server-side environment variable in Vercel and locally. The app accepts the old `VITE_GR_KEY` as a temporary server-side fallback, but do not expose or reuse a key that has been shared publicly. In Vercel, add `GOODREADS_API_KEY` under the project's Environment Variables for Production and redeploy. Rotate any Goodreads key that has appeared in a URL, browser console, or chat.
    `VITE_IMDB_WATCHLIST_URL` and `VITE_IMDB_WATCHED_URL` are optional; IMDb CSV import does not require either setting.
 3. Run `npm install` and `npm run dev` to start the Vite server.
 

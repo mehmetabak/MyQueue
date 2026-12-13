@@ -13,7 +13,6 @@ import {
 } from '../utils/manualEntry';
 
 // ── Optional integration settings ────────────────────────────────────────────
-const GR_KEY             = import.meta.env.VITE_GR_KEY;
 const GR_ID              = import.meta.env.VITE_GR_ID;
 const IMDB_WATCHLIST_URL = import.meta.env.VITE_IMDB_WATCHLIST_URL;
 const IMDB_WATCHED_URL   = import.meta.env.VITE_IMDB_WATCHED_URL;
@@ -21,19 +20,19 @@ const IMPORTED_IMDB_KEY  = 'myqueue_imdb_imports';
 
 // ── Kaynaklar ─────────────────────────────────────────────────────────────────
 const SOURCES = [
-  ...(GR_KEY && GR_ID ? [
+  ...(GR_ID ? [
     {
-      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?key=${GR_KEY}&shelf=read`,
+      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?shelf=read`,
       type:   'watched_books',
       format: 'rss',
     },
     {
-      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?key=${GR_KEY}&shelf=currently-reading`,
+      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?shelf=currently-reading`,
       type:   'books_reading',
       format: 'rss',
     },
     {
-      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?key=${GR_KEY}&shelf=to-read`,
+      url:    `https://www.goodreads.com/review/list_rss/${GR_ID}?shelf=to-read`,
       type:   'planned_books',
       format: 'rss',
     }
