@@ -31,7 +31,7 @@ export function parseIMDbCsv(content, mode = 'watchlist') {
   }
 
   const rows = parseCsvRows(content);
-  if (rows.length < 2) throw new Error('IMDb CSV has no title rows.');
+  if (rows.length < 1) throw new Error('IMDb CSV has no header row.');
 
   const headers = rows[0].map(normalizeHeader);
   const column = (...names) => headers.findIndex((header) => names.includes(header));
@@ -78,8 +78,5 @@ export function parseIMDbCsv(content, mode = 'watchlist') {
     });
   }
 
-  if (items.length === 0) {
-    throw new Error('No supported IMDb movies or TV titles were found in this CSV.');
-  }
   return { items, skipped };
 }
