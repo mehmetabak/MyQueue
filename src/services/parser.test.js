@@ -68,3 +68,98 @@ test('parses IMDb JSON-LD ItemList when the page has no Next.js or HTML list mar
     else globalThis.DOMParser = originalDOMParser;
   }
 });
+
+test('finds title records nested in a changed IMDb Next.js payload', async () => {
+  const nextData = {
+    props: {
+      pageProps: {
+        content: {
+          sections: [{
+            entries: [
+              {
+                item: {
+                  id: 'tt0111161',
+                  titleText: { text: 'The Shawshank Redemption' },
+                  titleType: { id: 'movie' },
+                  releaseYear: { year: 1994 }
+                }
+              }
+            ]
+          }]
+        }
+      }
+    }
+  };
+  const originalDOMParser = globalThis.DOMParser;
+  globalThis.DOMParser = class {
+    parseFromString() {
+      return {
+        querySelector: (selector) => selector === 'script#__NEXT_DATA__'
+          ? { textContent: JSON.stringify(nextData) }
+          : null,
+        querySelectorAll: () => []
+      };
+    }
+  };
+
+  try {
+    const items = await parseManualData('<html></html>', 'planned_movies');
+    assert.deepEqual(items.map(({ id, title, type, status, year }) => ({
+      id, title, type, status, year
+    })), [{
+      id: 'tt0111161',
+      title: 'The Shawshank Redemption',
+      type: 'movie',
+      status: 'planned',
+      year: 1994
+    }]);
+  } finally {
+    if (originalDOMParser === undefined) delete globalThis.DOMParser;
+    else globalThis.DOMParser = originalDOMParser;
+  }
+});
+
+test('finds title records in embedded application/json payloads', async () => {
+  const embeddedData = {
+    payload: [{
+      id: 'tt0068646',
+      title: 'The Godfather',
+      titleType: 'movie'
+    }, {
+      id: 'tt0460649',
+      title: 'How I Met Your Mother',
+      titleType: 'TV Series'
+    }]
+  };
+  const originalDOMParser = globalThis.DOMParser;
+  globalThis.DOMParser = class {
+    parseFromString() {
+      return {
+        querySelector: () => null,
+        querySelectorAll: (selector) => selector === 'script[type="application/json"]'
+          ? [{ textContent: JSON.stringify(embeddedData) }]
+          : []
+      };
+    }
+  };
+
+  try {
+    const items = await parseManualData('<html></html>', 'planned_movies');
+    assert.deepEqual(items.map(({ id, title, type, status }) => ({
+      id, title, type, status
+    })), [{
+      id: 'tt0068646',
+      title: 'The Godfather',
+      type: 'movie',
+      status: 'planned'
+    }, {
+      id: 'tt0460649',
+      title: 'How I Met Your Mother',
+      type: 'series',
+      status: 'planned'
+    }]);
+  } finally {
+    if (originalDOMParser === undefined) delete globalThis.DOMParser;
+    else globalThis.DOMParser = originalDOMParser;
+  }
+});
