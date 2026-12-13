@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import { fetchHtmlContent } from '../services/proxy';
 import { parseManualData } from '../services/parser';
+import { syncSources } from '../services/sourceSync';
 import { parseIMDbCsv } from '../services/imdbCsv';
 import { distributeContent } from '../utils/scheduler';
 import {
@@ -114,23 +115,20 @@ export const MediaProvider = ({ children }) => {
         return;
       }
 
-      const results = await Promise.allSettled(
-        configuredSources.map(async (src) => {
-          const raw = await fetchHtmlContent(src.url);
-          if (!raw) throw new Error(`${src.type} returned no data.`);
-          const parsed = await parseManualData(raw, src.type, src.format);
-          return parsed.map((item) => ({
-            ...item,
-            source: src.type.includes('books') ? 'goodreads' : 'imdb'
-          }));
-        })
+      const sourceResults = await syncSources(
+        configuredSources,
+        fetchHtmlContent,
+        parseManualData
       );
-
-      const failures = results
-        .map((result, index) => result.status === 'rejected' ? configuredSources[index].type : null)
-        .filter(Boolean);
-      const remoteItems = results.flatMap((result) =>
-        result.status === 'fulfilled' ? result.value : []
+      const failures = sourceResults
+        .filter((result) => result.status === 'failed')
+        .map((result) => result.type);
+      const remoteItems = sourceResults.flatMap((result) =>
+        result.items.map((item) => ({
+          ...item,
+          source: result.type.includes('books') ? 'goodreads' : 'imdb',
+          sourceType: result.type
+        }))
       );
       const savedSyncedItems = items.filter((item) => !item.isManual && !item.isImported);
       const retainPrevious = failures.length > 0 || configuredSources.length === 0;
@@ -154,9 +152,17 @@ export const MediaProvider = ({ children }) => {
       } catch (e) {
         console.warn('localStorage yazma hatası:', e);
       }
-      if (failures.length > 0) {
-        setSyncMessage({ key: 'sourceFailures', sources: failures.join(', ') });
-      }
+      setSyncMessage({
+        key: failures.length > 0
+          ? 'sourceFailures'
+          : nextItems.length === 0
+            ? 'syncEmpty'
+            : 'syncComplete',
+        count: nextItems.length,
+        sources: failures.join(', '),
+        sourceResults: sourceResults.map(({ type, status, count }) => ({ type, status, count })),
+        syncedAt: new Date().toISOString()
+      });
     } catch (err) {
       console.error('Sync Hatası:', err);
       setSyncMessage({ key: 'syncFailed', detail: err.message });

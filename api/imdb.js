@@ -1,7 +1,6 @@
 // api/imdb.js
 export default async function handler(req, res) {
-  // Gelen isteğin URL'sini alıp IMDb hedefine çeviriyoruz
-  const targetPath = req.url.replace('/api-imdb', '');
+  const targetPath = req.url.replace(/^\/api\/imdb/, '');
   const targetUrl = `https://www.imdb.com${targetPath}`;
 
   try {

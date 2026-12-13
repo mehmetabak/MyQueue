@@ -1,7 +1,6 @@
 // api/goodreads.js
 export default async function handler(req, res) {
-  // Gelen isteğin URL'sini alıp Goodreads hedefine çeviriyoruz
-  const targetPath = req.url.replace('/api-goodreads', '');
+  const targetPath = req.url.replace(/^\/api\/goodreads/, '');
   const targetUrl = `https://www.goodreads.com${targetPath}`;
 
   try {

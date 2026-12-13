@@ -46,13 +46,51 @@ const Header = ({
       : 'IMDb CSV içe aktarın veya desteklenen bir kaynak yapılandırın.')
     : syncMessage?.key === 'sourceFailures'
       ? (language === 'en'
-        ? `Some sources failed (${syncMessage.sources}); saved items were retained.`
-        : `Bazı kaynaklar eşitlenemedi (${syncMessage.sources}); kayıtlar korundu.`)
+        ? `Some sources failed (${syncMessage.sources}); saved items were retained. Calendar has ${syncMessage.count} items.`
+        : `Bazı kaynaklar eşitlenemedi (${syncMessage.sources}); kayıtlar korundu. Takvimde ${syncMessage.count} içerik var.`)
       : syncMessage?.key === 'syncFailed'
         ? (language === 'en'
           ? `Sync failed; saved items were kept. ${syncMessage.detail}`
           : `Eşitleme başarısız; kayıtlar korundu. ${syncMessage.detail}`)
-        : '';
+        : syncMessage?.key === 'syncEmpty'
+          ? (language === 'en'
+            ? 'Sources responded, but no items were found. Check your lists or import an IMDb CSV.'
+            : 'Kaynaklar yanıt verdi ancak içerik bulunamadı. Listelerinizi kontrol edin veya IMDb CSV içe aktarın.')
+          : syncMessage?.key === 'syncComplete'
+            ? (language === 'en'
+              ? `Sync complete: ${syncMessage.count} calendar items.`
+              : `Eşitleme tamamlandı: takvimde ${syncMessage.count} içerik.`)
+            : '';
+
+  const sourceNames = language === 'en'
+    ? {
+        watched_books: 'Goodreads read',
+        books_reading: 'Goodreads reading',
+        planned_books: 'Goodreads to-read',
+        planned_movies: 'IMDb watchlist',
+        watched_history: 'IMDb history'
+      }
+    : {
+        watched_books: 'Goodreads okunan',
+        books_reading: 'Goodreads okunuyor',
+        planned_books: 'Goodreads okunacak',
+        planned_movies: 'IMDb izleme listesi',
+        watched_history: 'IMDb geçmişi'
+      };
+  const sourceSummary = syncMessage?.sourceResults
+    ?.map(({ type, status, count }) => {
+      const state = status === 'failed'
+        ? (language === 'en' ? 'failed' : 'hata')
+        : `${count}`;
+      return `${sourceNames[type] || type}: ${state}`;
+    })
+    .join(' · ');
+  const syncedTime = syncMessage?.syncedAt
+    ? new Date(syncMessage.syncedAt).toLocaleTimeString(language === 'en' ? 'en-US' : 'tr-TR', {
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    : '';
 
   const submitManualItem = (event) => {
     event.preventDefault();
@@ -127,7 +165,13 @@ const Header = ({
       </div>
       {syncMessageText && (
         <p role="status" className="absolute right-4 top-full mt-1 max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-muted shadow-lg">
-          {syncMessageText}
+          <span>{syncMessageText}</span>
+          {sourceSummary && <span className="mt-1 block opacity-80">{sourceSummary}</span>}
+          {syncedTime && (
+            <span className="mt-1 block opacity-70">
+              {language === 'en' ? `Last sync: ${syncedTime}` : `Son eşitleme: ${syncedTime}`}
+            </span>
+          )}
         </p>
       )}
       {isAdding && (

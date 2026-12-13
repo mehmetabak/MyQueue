@@ -1,6 +1,6 @@
 // src/services/parser.js
 import { format } from 'date-fns';
-import { fetchSeriesDetails, fetchMovieDetails } from './tmdb';
+import { fetchSeriesDetails, fetchMovieDetails } from './tmdb.js';
 
 // ─── ID Stratejisi ────────────────────────────────────────────────────────────
 // Stabil ID = her sync'te aynı anahtar → localStorage tarihleri korunur.
@@ -27,7 +27,16 @@ export const parseManualData = async (content, sourceType, formatType) => {
   // ── GOODREADS RSS ─────────────────────────────────────────────────────────
   if (formatType === 'rss') {
     const xmlDoc = parser.parseFromString(content, 'text/xml');
-    xmlDoc.querySelectorAll('item').forEach(node => {
+    const channel = xmlDoc.querySelector('rss > channel');
+    const entries = Array.from(xmlDoc.querySelectorAll('rss > channel > item'));
+    if (xmlDoc.querySelector('parsererror') || !channel) {
+      throw new Error('Goodreads returned an invalid RSS feed.');
+    }
+    if (entries.some((node) => !node.querySelector('title')?.textContent?.trim())) {
+      throw new Error('Goodreads RSS contains a book without a title.');
+    }
+
+    entries.forEach(node => {
       const title = node.querySelector('title')?.textContent;
       const poster = node.querySelector('book_image_url')?.textContent;
       const userReadAt = node.querySelector('user_read_at')?.textContent;
