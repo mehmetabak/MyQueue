@@ -51,6 +51,9 @@ If you want to run this project locally:
    `VITE_IMDB_WATCHLIST_URL` and `VITE_IMDB_WATCHED_URL` are optional; IMDb CSV import does not require either setting.
 3. Run `npm install` and `npm run dev` to start the Vite server.
 
+### Source sync diagnostics
+Use the refresh button to sync configured sources. The status shows the item count for each Goodreads shelf and IMDb list, the time of the latest sync, and which sources failed. If a source fails or returns invalid data, previously saved synced items are retained; a valid but empty shelf is reported separately so it is not mistaken for a network error. If IMDb page parsing is unavailable, import an IMDb CSV instead.
+
 ## 💡 Upcoming Features & Enhancements
 
 This project is under continuous development. The next major update will revolutionize how you plan your media:

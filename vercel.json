@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api-imdb/(.*)",
-      "destination": "/api/imdb"
+      "destination": "/api/imdb/$1"
     },
     {
       "source": "/api-goodreads/(.*)",
-      "destination": "/api/goodreads"
+      "destination": "/api/goodreads/$1"
     }
   ]
 }
