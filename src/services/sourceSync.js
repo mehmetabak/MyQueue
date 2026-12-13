@@ -10,6 +10,12 @@ export const syncSources = async (sources, fetchContent, parseContent) =>
       return { type: source.type, status: 'success', items, count: items.length };
     } catch (error) {
       console.warn(`[${source.type}] Sync failed:`, error);
-      return { type: source.type, status: 'failed', items: [], count: 0 };
+      return {
+        type: source.type,
+        status: 'failed',
+        items: [],
+        count: 0,
+        error: error instanceof Error ? error.message : String(error)
+      };
     }
   }));

@@ -44,14 +44,17 @@ const Header = ({
     }
   };
 
+  const imdbBotChallenge = syncMessage?.sourceErrors?.some(({ error }) =>
+    error?.includes('JavaScript bot verification')
+  );
   const syncMessageText = syncMessage?.key === 'missingSources'
     ? (language === 'en'
       ? 'Import an IMDb or Goodreads CSV, or configure an IMDb source.'
       : 'IMDb veya Goodreads CSV içe aktarın ya da bir IMDb kaynağı yapılandırın.')
     : syncMessage?.key === 'sourceFailures'
       ? (language === 'en'
-        ? `Some sources failed (${syncMessage.sources}); saved items were retained. Calendar has ${syncMessage.count} items.`
-        : `Bazı kaynaklar eşitlenemedi (${syncMessage.sources}); kayıtlar korundu. Takvimde ${syncMessage.count} içerik var.`)
+        ? `Some sources failed (${syncMessage.sources}); saved items were retained. ${imdbBotChallenge ? 'IMDb requires JavaScript bot verification, which server-side sync cannot complete. Import an IMDb CSV instead. ' : ''}Calendar has ${syncMessage.count} items.`
+        : `Bazı kaynaklar eşitlenemedi (${syncMessage.sources}); kayıtlar korundu. ${imdbBotChallenge ? 'IMDb sunucu eşitlemesinde JavaScript bot doğrulaması istiyor; IMDb CSV dosyasını içe aktarın. ' : ''}Takvimde ${syncMessage.count} içerik var.`)
       : syncMessage?.key === 'syncFailed'
         ? (language === 'en'
           ? `Sync failed; saved items were kept. ${syncMessage.detail}`

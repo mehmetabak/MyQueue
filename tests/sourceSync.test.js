@@ -50,6 +50,7 @@ test('one failed source does not hide successful source results', async () => {
       { type: 'planned_movies', status: 'failed', count: 0 },
       { type: 'watched_history', status: 'success', count: 1 }
     ]);
+    assert.match(results[0].error, /HTTP 404/);
   } finally {
     console.warn = originalWarn;
   }
