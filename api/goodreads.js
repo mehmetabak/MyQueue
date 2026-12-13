@@ -1,9 +1,9 @@
 // api/goodreads.js
-export default async function handler(req, res) {
-  const targetPath = req.url.replace(/^\/api\/goodreads/, '');
-  const targetUrl = `https://www.goodreads.com${targetPath}`;
+import { getProxyTargetUrl } from './proxyTarget.js';
 
+export default async function handler(req, res) {
   try {
+    const targetUrl = getProxyTargetUrl(req, '/api/goodreads', 'https://www.goodreads.com');
     const response = await fetch(targetUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -19,6 +19,7 @@ export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.status(response.status).send(data);
   } catch (error) {
-    res.status(502).send(`Goodreads Proxy Hatası: ${error.message}`);
+    res.status(error.statusCode || 502)
+      .send(`Goodreads Proxy Hatası: ${error.message}`);
   }
 }
