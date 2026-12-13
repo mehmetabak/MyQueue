@@ -10,8 +10,11 @@ export const fetchHtmlContent = async (originalUrl) => {
     }
 
     const source = imdb ? 'IMDb' : 'Goodreads';
-    const targetPath = `${imdb ? '/api-imdb' : '/api-goodreads'}${url.pathname}${url.search}`;
-    const response = await fetch(targetPath);
+    const targetPath = imdb ? '/api/imdb' : '/api/goodreads';
+    const query = new URLSearchParams(url.searchParams);
+    query.set('sourcePath', url.pathname);
+    const requestUrl = `${targetPath}?${query.toString()}`;
+    const response = await fetch(requestUrl);
     if (!response.ok) {
       throw new Error(`${source} returned HTTP ${response.status}.`);
     }
