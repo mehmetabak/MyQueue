@@ -39,10 +39,17 @@ test('imports Goodreads shelves, titles, IDs, and real read dates from a library
   ]);
 });
 
-test('does not invent read dates and rejects unsupported exports', () => {
+test('does not invent read dates, accepts empty snapshots, and rejects unsupported exports', () => {
   const { items } = parseGoodreadsCsv('Title,Exclusive Shelf,Date Read\nUnread date,read,\n');
   assert.equal(items[0].date, null);
   assert.equal(items[0].dateUnknown, true);
   assert.throws(() => parseGoodreadsCsv('wrong,headers\n1,2'), /Title.*Exclusive Shelf/);
-  assert.throws(() => parseGoodreadsCsv('Title,Exclusive Shelf\nUnknown,reference'), /No books/);
+  assert.deepEqual(
+    parseGoodreadsCsv('Title,Exclusive Shelf\nUnknown,reference'),
+    { items: [], skipped: 1 }
+  );
+  assert.deepEqual(
+    parseGoodreadsCsv('Title,Exclusive Shelf\n'),
+    { items: [], skipped: 0 }
+  );
 });

@@ -33,7 +33,7 @@ export function parseGoodreadsCsv(content) {
   }
 
   const rows = parseCsvRows(content);
-  if (rows.length < 2) throw new Error('Goodreads CSV has no book rows.');
+  if (rows.length < 1) throw new Error('Goodreads CSV has no header row.');
 
   const headers = rows[0].map(normalizeHeader);
   const column = (...names) => headers.findIndex((header) => names.includes(header));
@@ -73,8 +73,5 @@ export function parseGoodreadsCsv(content) {
     });
   }
 
-  if (items.length === 0) {
-    throw new Error('No books on the read, currently-reading, or to-read shelves were found in this Goodreads CSV.');
-  }
   return { items, skipped };
 }

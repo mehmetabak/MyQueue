@@ -37,4 +37,8 @@ test('rejects malformed or unsupported exports and counts skipped rows', () => {
   );
   assert.equal(items.length, 1);
   assert.equal(skipped, 1);
+  assert.deepEqual(
+    parseIMDbCsv('Const,Title,Title Type\n'),
+    { items: [], skipped: 0 }
+  );
 });

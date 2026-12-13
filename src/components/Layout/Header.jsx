@@ -13,7 +13,15 @@ const Header = ({
   language = 'tr',
   onLanguageChange = () => {}
 }) => {
-  const { loading, syncMessage, syncData, importIMDbCsv, importGoodreadsCsv, addManualItem } = useMedia();
+  const {
+    loading,
+    syncMessage,
+    importStatus,
+    syncData,
+    importIMDbCsv,
+    importGoodreadsCsv,
+    addManualItem
+  } = useMedia();
   const [isAdding, setIsAdding] = useState(false);
   const [isImportingCsv, setIsImportingCsv] = useState(false);
   const [importSource, setImportSource] = useState('imdb');
@@ -33,10 +41,12 @@ const Header = ({
       const result = importSource === 'goodreads'
         ? await importGoodreadsCsv(await file.text())
         : await importIMDbCsv(await file.text(), importMode);
-      const sourceName = importSource === 'goodreads' ? 'Goodreads books' : 'IMDb titles';
+      const sourceName = importSource === 'goodreads'
+        ? (language === 'en' ? 'Goodreads books' : 'Goodreads kitabı')
+        : (language === 'en' ? 'IMDb titles' : 'IMDb içeriği');
       setImportMessage(language === 'en'
-        ? `Imported ${result.imported} ${sourceName}${result.skipped ? `; skipped ${result.skipped} unsupported rows` : ''}.`
-        : `${result.imported} ${importSource === 'goodreads' ? 'Goodreads kitabı' : 'IMDb içeriği'} içe aktarıldı${result.skipped ? `; ${result.skipped} desteklenmeyen satır atlandı` : ''}.`);
+        ? `Updated snapshot: ${result.imported} ${sourceName}${result.skipped ? `; skipped ${result.skipped} unsupported rows` : ''}.`
+        : `Liste güncellendi: ${result.imported} ${sourceName}${result.skipped ? `; ${result.skipped} desteklenmeyen satır atlandı` : ''}.`);
     } catch (error) {
       setImportError(error.message);
     } finally {
@@ -44,54 +54,37 @@ const Header = ({
     }
   };
 
-  const imdbBotChallenge = syncMessage?.sourceErrors?.some(({ error }) =>
-    error?.includes('JavaScript bot verification')
-  );
   const syncMessageText = syncMessage?.key === 'missingSources'
     ? (language === 'en'
-      ? 'Import an IMDb or Goodreads CSV, or configure an IMDb source.'
-      : 'IMDb veya Goodreads CSV içe aktarın ya da bir IMDb kaynağı yapılandırın.')
-    : syncMessage?.key === 'sourceFailures'
+      ? 'Import an IMDb or Goodreads CSV to add your source lists.'
+      : 'Kaynak listelerinizi eklemek için IMDb veya Goodreads CSV içe aktarın.')
+    : syncMessage?.key === 'syncFailed'
       ? (language === 'en'
-        ? `Some sources failed (${syncMessage.sources}); saved items were retained. ${imdbBotChallenge ? 'IMDb requires JavaScript bot verification, which server-side sync cannot complete. Import an IMDb CSV instead. ' : ''}Calendar has ${syncMessage.count} items.`
-        : `Bazı kaynaklar eşitlenemedi (${syncMessage.sources}); kayıtlar korundu. ${imdbBotChallenge ? 'IMDb sunucu eşitlemesinde JavaScript bot doğrulaması istiyor; IMDb CSV dosyasını içe aktarın. ' : ''}Takvimde ${syncMessage.count} içerik var.`)
-      : syncMessage?.key === 'syncFailed'
+        ? `Calendar rebuild failed; saved items were kept. ${syncMessage.detail}`
+        : `Takvim yenilenemedi; kayıtlar korundu. ${syncMessage.detail}`)
+      : syncMessage?.key === 'syncEmpty'
         ? (language === 'en'
-          ? `Sync failed; saved items were kept. ${syncMessage.detail}`
-          : `Eşitleme başarısız; kayıtlar korundu. ${syncMessage.detail}`)
-        : syncMessage?.key === 'syncEmpty'
+          ? 'No saved imports or manual items were found. Import a fresh IMDb or Goodreads CSV.'
+          : 'Kayıtlı içe aktarım veya manuel içerik bulunamadı. Güncel IMDb ya da Goodreads CSV dosyası içe aktarın.')
+        : syncMessage?.key === 'syncComplete'
           ? (language === 'en'
-            ? 'No items were found. Check your IMDb sources or import a CSV.'
-            : 'İçerik bulunamadı. IMDb kaynaklarını kontrol edin veya CSV içe aktarın.')
-          : syncMessage?.key === 'syncComplete'
-            ? (language === 'en'
-              ? `Sync complete: ${syncMessage.count} calendar items.`
-              : `Eşitleme tamamlandı: takvimde ${syncMessage.count} içerik.`)
-            : '';
-
-  const sourceNames = language === 'en'
-    ? {
-        planned_movies: 'IMDb watchlist',
-        watched_history: 'IMDb history'
-      }
-    : {
-        planned_movies: 'IMDb izleme listesi',
-        watched_history: 'IMDb geçmişi'
-      };
-  const sourceSummary = syncMessage?.sourceResults
-    ?.map(({ type, status, count }) => {
-      const state = status === 'failed'
-        ? (language === 'en' ? 'failed' : 'hata')
-        : `${count}`;
-      return `${sourceNames[type] || type}: ${state}`;
-    })
-    .join(' · ');
+            ? `Calendar rebuilt from saved imports: ${syncMessage.count} items.`
+            : `Takvim kayıtlı içe aktarımlardan yenilendi: ${syncMessage.count} içerik.`)
+          : '';
   const syncedTime = syncMessage?.syncedAt
     ? new Date(syncMessage.syncedAt).toLocaleTimeString(language === 'en' ? 'en-US' : 'tr-TR', {
         hour: '2-digit',
         minute: '2-digit'
       })
     : '';
+  const activeImportStatus = importSource === 'goodreads'
+      ? importStatus.goodreads
+      : importStatus.imdb?.[importMode];
+  const importStatusText = activeImportStatus?.importedAt
+      ? (language === 'en'
+        ? `Last imported: ${new Date(activeImportStatus.importedAt).toLocaleString('en-US')} (${activeImportStatus.count} items)`
+        : `Son içe aktarma: ${new Date(activeImportStatus.importedAt).toLocaleString('tr-TR')} (${activeImportStatus.count} içerik)`)
+      : (language === 'en' ? 'No snapshot imported yet.' : 'Henüz dosya içe aktarılmadı.');
 
   const submitManualItem = (event) => {
     event.preventDefault();
@@ -159,7 +152,7 @@ const Header = ({
           onClick={syncData} 
           disabled={loading}
           className={`p-2 rounded-full hover:bg-surface border border-transparent hover:border-border transition-all ${loading ? 'animate-spin text-accent' : 'text-text-muted'}`}
-          title="Verileri Şimdi Çek"
+          title={language === 'en' ? 'Rebuild calendar from saved imports' : 'Takvimi kayıtlı içe aktarımlardan yenile'}
         >
           <RefreshCw size={18} />
         </button>
@@ -167,10 +160,9 @@ const Header = ({
       {syncMessageText && (
         <p role="status" className="absolute right-4 top-full mt-1 max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-muted shadow-lg">
           <span>{syncMessageText}</span>
-          {sourceSummary && <span className="mt-1 block opacity-80">{sourceSummary}</span>}
           {syncedTime && (
             <span className="mt-1 block opacity-70">
-              {language === 'en' ? `Last sync: ${syncedTime}` : `Son eşitleme: ${syncedTime}`}
+              {language === 'en' ? `Calendar update: ${syncedTime}` : `Takvim güncellemesi: ${syncedTime}`}
             </span>
           )}
         </p>
@@ -288,6 +280,12 @@ const Header = ({
               onChange={handleCsvUpload}
               className="w-full text-xs text-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-background file:px-3 file:py-2 file:text-text-main"
             />
+            <p className="text-xs text-text-muted">
+              {language === 'en'
+                ? 'Imports are saved in this browser as list snapshots. Export a fresh file from the source and import it again to update; removed titles are removed from that source snapshot.'
+                : 'Dosyalar bu tarayıcıya liste görüntüsü olarak kaydedilir. Güncellemek için kaynaktan yeni CSV dışa aktarın ve tekrar yükleyin; listeden kaldırılanlar o kaynağın kayıtlarından silinir.'}
+            </p>
+            <p className="text-[11px] text-text-muted">{importStatusText}</p>
             {importMessage && <p role="status" className="text-xs text-green-400">{importMessage}</p>}
             {importError && <p role="alert" className="text-xs text-red-400">{importError}</p>}
             <button

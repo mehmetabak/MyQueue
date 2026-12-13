@@ -18,7 +18,7 @@
 
 - **Unified Calendar Dashboard:** Visually track your media consumption. See what you watched or read on specific days, and plan future content on a sleek calendar grid.
 - **IMDb & Goodreads Sync:**
-  - Imports IMDb Watchlist and Ratings CSV exports. Public IMDb page syncing supports IMDb page data and JSON-LD where available, but remains best-effort because IMDb can change or block its markup.
+  - Imports IMDb Watchlist and Ratings CSV exports as separate, replaceable list snapshots. IMDb server-side page sync is not reliable because IMDb requires JavaScript bot verification.
   - Imports Goodreads library CSV exports and maps the "read", "currently-reading", and "to-read" shelves into the calendar. No Goodreads API key is required.
 - **Smart Parsing & Metadata:** Automatically extracts posters, episode numbers, season details, and release dates directly from the sources.
 - **Progressive Web App (PWA):** Install My Queue on your mobile device or desktop for a fast, native-like, full-screen experience.
@@ -34,23 +34,24 @@
 Using the app is incredibly simple:
 1. **Go to the App:** Visit [My Queue](https://tv.mehmetabak.space/).
 2. **Install PWA:** Click the "Install App" prompt on your browser for the best experience.
-3. **Import IMDb:** Use **Import CSV** in the app to import an IMDb Watchlist export or Ratings export. Watchlist items are planned; ratings are marked watched, but the ratings date is not treated as a viewing date.
-4. **Import Goodreads:** Export your library from Goodreads (My Books → Import and Export → Export Library), select Goodreads in **Import CSV**, then choose the downloaded file. The read, currently-reading, and to-read shelves are imported.
-5. **Browse & Plan:** Click on any day on the calendar to see the details of what you've completed or scheduled.
-6. **Choose a language:** Use the **English / Turkish** button in the header to change the interface language.
+3. **Import IMDb:** Export your Watchlist or Ratings list from IMDb, then use **Import CSV → IMDb**. Choose the matching export type. Watchlist titles are planned; Ratings titles are marked watched, but “Date Rated” is not treated as a viewing date.
+4. **Import Goodreads:** Export your library from Goodreads (My Books → Import and Export → Export Library), then use **Import CSV → Goodreads**. The read, currently-reading, and to-read shelves are imported.
+5. **Keep lists current:** Re-export and re-import a CSV after changing a source list. Each import replaces that source snapshot (IMDb Watchlist and Ratings are kept separately); titles removed from that source are removed from its imported snapshot. A malformed file does not replace existing data.
+6. **Browse & Plan:** Click on any day on the calendar to see the details of what you've completed or scheduled.
+7. **Choose a language:** Use the **English / Turkish** button in the header to change the interface language.
 
 ### For Developers (Local Setup)
 If you want to run this project locally:
 1. Clone the repository.
-2. To enable best-effort public IMDb page sync, create a `.env` file in the root directory and add the relevant value:
+2. To enable optional movie and series poster enrichment, create a `.env` file in the root directory and add:
    ```env
    VITE_TMDB_API_KEY=***_your_key
    ```
-   Goodreads imports use the library CSV export and need no API credentials. `VITE_IMDB_WATCHLIST_URL` and `VITE_IMDB_WATCHED_URL` are optional; IMDb CSV import does not require either setting.
+   Goodreads and IMDb CSV imports work without source API credentials.
 3. Run `npm install` and `npm run dev` to start the Vite server.
 
 ### Source sync diagnostics
-Use the refresh button to sync configured IMDb sources. If a source fails or returns invalid data, previously saved synced items are retained. Goodreads books imported from CSV remain saved locally; import a fresh export to update them. If IMDb page parsing is unavailable, import an IMDb CSV instead.
+The refresh button rebuilds the calendar from locally saved imports and manual items; it does not fetch Goodreads or IMDb. The import dialog shows the last import time and item count. Re-import fresh source exports to update snapshots. Invalid or malformed files leave the previous snapshot untouched; a valid empty export clears that source snapshot.
 
 ## 💡 Upcoming Features & Enhancements
 
@@ -84,13 +85,13 @@ This project was brought to life with these amazing technologies:
 - **Date-fns:** For robust calendar math and date formatting.
 - **Lucide React:** For clean and modern iconography.
 - **CSV imports:** Parses IMDb and Goodreads exports locally in the browser; does not require an IMDb password or a Goodreads API key.
-- **DOMParser API:** Best-effort parsing for public IMDb pages.
+- **Local-first source snapshots:** No Goodreads API/RSS key or IMDb scraping is required for importing lists.
 
 ## Testing
 
 Run the utility tests with `npm test`; run `npm run build` to verify the production app.
 
-IMDb may change or block public list pages, so the CSV export/import flow is the supported path. IMDb ratings do not provide a reliable viewing date; My Queue leaves the completion date blank rather than inventing one. Scheduled dates for planned titles are retained when the same IMDb title is synced again.
+IMDb blocks server-side page requests with JavaScript bot verification, and Goodreads API/RSS access is not a dependable integration path. Official CSV export/import is the supported way to keep both source lists current. IMDb ratings do not provide a reliable viewing date; My Queue leaves the completion date blank rather than inventing one. Scheduled dates for planned titles are retained when the same IMDb title is imported again.
 
 ## 📄 License
 
